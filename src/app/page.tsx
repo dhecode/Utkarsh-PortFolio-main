@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   agentPassages,
   agentPresets,
@@ -67,10 +67,339 @@ function queryBM25(query: string) {
   };
 }
 
+/* ── Tech Stack SVG Logo Map (zero external broken URLs) ── */
+function StackIcon({ name }: { name: string }) {
+  const key = name.toLowerCase();
+  let color = "#38bdf8";
+  let glyph = "</>";
+
+  if (key.includes("python")) { color = "#3b82f6"; glyph = "Py"; }
+  else if (key.includes("typescript")) { color = "#38bdf8"; glyph = "TS"; }
+  else if (key.includes("javascript")) { color = "#facc15"; glyph = "JS"; }
+  else if (key.includes("next")) { color = "#f8fafc"; glyph = "N"; }
+  else if (key.includes("react")) { color = "#38bdf8"; glyph = "⚛"; }
+  else if (key.includes("node")) { color = "#22c55e"; glyph = "Nd"; }
+  else if (key.includes("swift")) { color = "#fb923c"; glyph = "Sw"; }
+  else if (key.includes("flutter") || key.includes("dart")) { color = "#38bdf8"; glyph = "Fl"; }
+  else if (key.includes("docker")) { color = "#0ea5e9"; glyph = "Dk"; }
+  else if (key.includes("postgres")) { color = "#60a5fa"; glyph = "Pg"; }
+  else if (key.includes("mongo")) { color = "#22c55e"; glyph = "Mg"; }
+  else if (key.includes("java")) { color = "#f97316"; glyph = "Jv"; }
+  else if (key.includes("llm") || key.includes("gpt") || key.includes("agent") || key.includes("rag") || key.includes("langchain")) {
+    color = "#818cf8"; glyph = "✦";
+  }
+
+  return (
+    <span
+      className="font-mono"
+      style={{
+        width: 20,
+        height: 20,
+        borderRadius: 6,
+        background: `${color}1f`,
+        border: `1px solid ${color}55`,
+        color,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 9.5,
+        fontWeight: 700,
+        flexShrink: 0,
+      }}
+    >
+      {glyph}
+    </span>
+  );
+}
+
+/* ── High-DPI Interactive Nodal Agent Graph ── */
+interface NodalNode {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  label: string;
+  featured: boolean;
+  fault: boolean;
+  recovering: boolean;
+}
+
+function AgentNodalGraph() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const nodesRef = useRef<NodalNode[]>([]);
+  const hoverIdxRef = useRef<number>(-1);
+  const pulseRef = useRef<number>(0);
+  const [events, setEvents] = useState<string[]>([
+    "● ai.router → dispatched lead-bot#04",
+    "● swift.ios → 30,000+ users · 99.8% crash-free",
+    "● node.api → −62% latency · 2× concurrency",
+  ]);
+
+  useEffect(() => {
+    const specs = [
+      { label: "ai.router", featured: true },
+      { label: "rag.eval", featured: true },
+      { label: "node.api", featured: true },
+      { label: "swift.ios", featured: true },
+      { label: "bot.worker", featured: true },
+      { label: "pg.store", featured: false },
+      { label: "next.ui", featured: true },
+      { label: "ml.model", featured: false },
+      { label: "docker.pod", featured: false },
+      { label: "etl.pipe", featured: false },
+    ];
+
+    nodesRef.current = specs.map((s, i) => ({
+      x: 55 + ((i * 93) % 340),
+      y: 44 + ((i * 67) % 190),
+      vx: ((i % 3) - 1) * 0.28 + 0.14,
+      vy: (((i + 1) % 3) - 1) * 0.24 + 0.1,
+      label: s.label,
+      featured: s.featured,
+      fault: i === 1,
+      recovering: false,
+    }));
+
+    let raf = 0;
+    const draw = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = 460;
+      const cssH = 260;
+      if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      pulseRef.current += 0.015;
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      const nodes = nodesRef.current;
+
+      for (const n of nodes) {
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 34 || n.x > cssW - 64) n.vx *= -1;
+        if (n.y < 24 || n.y > cssH - 24) n.vy *= -1;
+      }
+
+      // Draw edges + animated signal dot
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[j].x - nodes[i].x;
+          const dy = nodes[j].y - nodes[i].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 155) {
+            const isFaultEdge = nodes[i].fault || nodes[j].fault;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = isFaultEdge
+              ? "rgba(245, 158, 11, 0.55)"
+              : isLight
+                ? "rgba(37, 99, 235, 0.24)"
+                : "rgba(56, 189, 248, 0.28)";
+            ctx.lineWidth = isFaultEdge ? 1.4 : 1;
+            ctx.stroke();
+
+            if ((i + j) % 4 === 0) {
+              const t = (pulseRef.current + i * 0.2) % 1;
+              const px = nodes[i].x + dx * t;
+              const py = nodes[i].y + dy * t;
+              ctx.beginPath();
+              ctx.arc(px, py, 2, 0, Math.PI * 2);
+              ctx.fillStyle = isFaultEdge ? "#f59e0b" : "#38bdf8";
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // Draw nodes + visible labels
+      nodes.forEach((n, idx) => {
+        const hovered = idx === hoverIdxRef.current;
+        const r = hovered ? 6.5 : n.fault ? 6 : n.featured ? 4.8 : 3.5;
+
+        if (n.fault || hovered || n.featured) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r + (n.fault ? 7 : 4.5), 0, Math.PI * 2);
+          ctx.strokeStyle = n.fault
+            ? "rgba(245, 158, 11, 0.65)"
+            : n.recovering
+              ? "rgba(16, 185, 129, 0.65)"
+              : "rgba(59, 130, 246, 0.42)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = n.fault
+          ? "#f59e0b"
+          : n.recovering
+            ? "#10b981"
+            : hovered
+              ? "#ffffff"
+              : n.featured
+                ? "#38bdf8"
+                : "#3b82f6";
+        ctx.fill();
+
+        if (n.featured || hovered || n.fault) {
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = n.fault
+            ? "#fbbf24"
+            : isLight
+              ? "#0f172a"
+              : "rgba(248, 250, 252, 0.9)";
+          ctx.fillText(n.label, n.x + 9, n.y + 3.5);
+        }
+      });
+
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const handleMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 460;
+    const y = ((e.clientY - rect.top) / rect.height) * 260;
+    let found = -1;
+    nodesRef.current.forEach((n, i) => {
+      if (Math.hypot(n.x - x, n.y - y) < 22) found = i;
+    });
+    hoverIdxRef.current = found;
+  };
+
+  const handleClick = () => {
+    const idx = hoverIdxRef.current;
+    if (idx === -1) return;
+    const target = nodesRef.current[idx];
+    target.fault = true;
+    setEvents((prev) => [
+      `● fault injected in ${target.label} → rerouting`,
+      ...prev.slice(0, 2),
+    ]);
+    setTimeout(() => {
+      target.fault = false;
+      target.recovering = true;
+      setEvents((prev) => [
+        `● ${target.label} recovered · 0 dropped requests`,
+        ...prev.slice(0, 2),
+      ]);
+      setTimeout(() => {
+        target.recovering = false;
+      }, 1400);
+    }, 850);
+  };
+
+  return (
+    <div>
+      <div
+        style={{
+          position: "relative",
+          borderRadius: 14,
+          border: "1px solid var(--border)",
+          background:
+            "radial-gradient(circle at 60% 35%, rgba(59,130,246,0.16), transparent 65%), var(--bg-elev)",
+          overflow: "hidden",
+          padding: 10,
+        }}
+      >
+        <div
+          className="font-mono"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: 10.5,
+            color: "var(--text-muted)",
+            marginBottom: 4,
+          }}
+        >
+          <span>LIVE · AGENT NODAL GRAPH (click any node)</span>
+          <span style={{ color: "#38bdf8" }}>● active</span>
+        </div>
+
+        <canvas
+          ref={canvasRef}
+          onPointerMove={handleMove}
+          onPointerLeave={() => (hoverIdxRef.current = -1)}
+          onClick={handleClick}
+          style={{ width: "100%", height: "auto", display: "block", cursor: "crosshair" }}
+        />
+
+        {/* Floating agent status pills */}
+        <div
+          className="font-mono"
+          style={{
+            position: "absolute",
+            top: 38,
+            right: 12,
+            padding: "4px 9px",
+            borderRadius: 6,
+            background: "rgba(37, 99, 235, 0.92)",
+            color: "#ffffff",
+            fontSize: 10,
+            fontWeight: 700,
+            pointerEvents: "none",
+          }}
+        >
+          ai.agent · 0.98 grounded
+        </div>
+        <div
+          className="font-mono"
+          style={{
+            position: "absolute",
+            bottom: 14,
+            left: 12,
+            padding: "4px 9px",
+            borderRadius: 6,
+            background: "rgba(14, 165, 233, 0.92)",
+            color: "#040711",
+            fontSize: 10,
+            fontWeight: 700,
+            pointerEvents: "none",
+          }}
+        >
+          ship.agent · ready
+        </div>
+      </div>
+
+      {/* Live event trace */}
+      <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+        {events.map((ev, i) => (
+          <div
+            key={i}
+            className="font-mono"
+            style={{
+              fontSize: 11,
+              color: i === 0 ? "var(--cobalt)" : "var(--text-muted)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {ev}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [imgSrc, setImgSrc] = useState(profile.photo);
-  const [consoleTab, setConsoleTab] = useState<"ventures" | "metrics" | "stack">("ventures");
+  const [consoleTab, setConsoleTab] = useState<"nodal" | "ventures" | "metrics" | "stack">("nodal");
   const [projFilter, setProjFilter] = useState<"All" | "AI & Agents" | "Full-Stack" | "Mobile">("All");
   const [selectedProject, setSelectedProject] = useState<CaseStudy | null>(null);
   const [activeExpId, setActiveExpId] = useState<string>(experienceSpans[0].id);
@@ -364,9 +693,10 @@ export default function Home() {
                 </div>
 
                 {/* Interactive Console Tabs */}
-                <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
+                <div style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap" }}>
                   {(
                     [
+                      ["nodal", "Nodal Graph"],
                       ["ventures", "Active Focus"],
                       ["metrics", "Proven Impact"],
                       ["stack", "Core Stack"],
@@ -385,15 +715,18 @@ export default function Home() {
                         background:
                           consoleTab === id ? "rgba(59,130,246,0.15)" : "var(--pill-bg)",
                         color: consoleTab === id ? "var(--emerald)" : "var(--text-dim)",
-                        fontSize: 11.5,
+                        fontSize: 11,
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {label}
                     </button>
                   ))}
                 </div>
+
+                {consoleTab === "nodal" && <AgentNodalGraph />}
 
                 {consoleTab === "ventures" && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -488,7 +821,8 @@ export default function Home() {
                       "MongoDB",
                       "Docker",
                     ].map((s) => (
-                      <span key={s} className="chip">
+                      <span key={s} className="chip" style={{ padding: "6px 10px 6px 6px" }}>
+                        <StackIcon name={s} />
                         {s}
                       </span>
                     ))}
@@ -902,9 +1236,10 @@ export default function Home() {
                   <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", fontWeight: 700, marginBottom: 14 }}>
                     {group.title}
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     {group.items.map((item) => (
-                      <span key={item} className="chip">
+                      <span key={item} className="chip" style={{ padding: "6px 10px 6px 6px" }}>
+                        <StackIcon name={item} />
                         {item}
                       </span>
                     ))}
