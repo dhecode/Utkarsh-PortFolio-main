@@ -43,9 +43,8 @@ export const profile = {
   heroHeadlineEnd: "scale.",
   heroSub:
     "Founder-minded AI & Full-Stack Engineer. I take ideas from zero to production — multi-agent LLM pipelines, real-time financial apps, and 30,000+ user mobile platforms.",
-  // Primary photo from Utkarsh's existing portfolio, with GitHub avatar fallback in UI
-  photo:
-    "https://utkarsh-portfolio-five.vercel.app/static/media/HeroImage.f04d952d59e6ff52328e.jpg",
+  // Local copy of Utkarsh's headshot so replacing utkarsh-portfolio-five won't break the URL
+  photo: "/avatar.jpg",
   fallbackPhoto: "https://avatars.githubusercontent.com/u/86353517?v=4",
   email: "utkarsh.dhecode@gmail.com",
   github: "https://github.com/dhecode",
