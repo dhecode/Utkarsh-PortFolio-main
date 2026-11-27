@@ -409,6 +409,7 @@ export default function Home() {
   >([]);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdSearch, setCmdSearch] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactMsg, setContactMsg] = useState("");
 
@@ -525,7 +526,7 @@ export default function Home() {
             </span>
           </a>
 
-          <nav className="hide-sm" style={{ display: "flex", gap: 24, fontSize: 13.5, fontWeight: 500 }}>
+          <nav className="nav-desktop" style={{ fontSize: 13.5, fontWeight: 500 }}>
             {[
               ["Projects", "#projects"],
               ["Experience", "#experience"],
@@ -546,7 +547,7 @@ export default function Home() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               onClick={() => setCmdOpen(true)}
-              className="btn-secondary font-mono"
+              className="btn-secondary font-mono hide-sm"
               style={{ padding: "6px 11px", fontSize: 11.5 }}
             >
               ⌘K
@@ -568,8 +569,77 @@ export default function Home() {
             >
               Résumé ↗
             </a>
+            <button
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              className="btn-secondary nav-mobile-only"
+              style={{ padding: "6px 11px", fontSize: 15 }}
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? "✕" : "☰"}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Responsive Drawer */}
+        {mobileMenuOpen && (
+          <div
+            className="container bento nav-mobile-only"
+            style={{
+              marginTop: 8,
+              padding: 16,
+              flexDirection: "column",
+              alignItems: "stretch",
+              gap: 10,
+              background: "var(--bg-card-solid)",
+            }}
+          >
+            {[
+              ["Projects", "#projects"],
+              ["Experience", "#experience"],
+              ["AI Copilot", "#copilot"],
+              ["Stack", "#stack"],
+              ["Contact", "#contact"],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  color: "var(--text)",
+                  textDecoration: "none",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  background: "var(--pill-bg)",
+                }}
+              >
+                {label}
+              </a>
+            ))}
+            <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setCmdOpen(true);
+                }}
+                className="btn-secondary font-mono"
+                style={{ flex: 1, justifyContent: "center", fontSize: 12 }}
+              >
+                Menu ⌘K
+              </button>
+              <a
+                href={profile.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+                style={{ flex: 1, justifyContent: "center", fontSize: 13 }}
+              >
+                Résumé ↗
+              </a>
+            </div>
+          </div>
+        )}
       </header>
 
       <main id="top">
@@ -839,7 +909,7 @@ export default function Home() {
                 { num: "200+", label: "Real-Time Stock Streams", sub: "+35% engagement fintech app" },
                 { num: "28", label: "Public GitHub Repos", sub: "AI, Full-Stack & Native iOS" },
               ].map((stat) => (
-                <div key={stat.label} className="bento" style={{ padding: "20px 22px" }}>
+                <div key={stat.label} className="bento" style={{ padding: "20px 22px", borderTop: "2px solid rgba(59,130,246,0.35)" }}>
                   <div
                     className="font-mono grad-emerald"
                     style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}
@@ -855,6 +925,39 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* ── KINETIC SIGNAL TICKER ── */}
+        <div
+          style={{
+            borderTop: "1px solid var(--border)",
+            borderBottom: "1px solid var(--border)",
+            padding: "14px 0",
+            overflow: "hidden",
+            background: "var(--bg-elev)",
+          }}
+        >
+          <div className="marquee-track font-mono" style={{ fontSize: 12 }}>
+            {[
+              "AI AGENTS & MULTI-STEP PIPELINES",
+              "30,000+ PRODUCTION USERS",
+              "−62% API LATENCY",
+              "NEXT.JS · REACT · TYPESCRIPT",
+              "NATIVE IOS · SWIFT · FLUTTER",
+              "POSTGRESQL · MONGODB · DOCKER",
+              "AI AGENTS & MULTI-STEP PIPELINES",
+              "30,000+ PRODUCTION USERS",
+              "−62% API LATENCY",
+              "NEXT.JS · REACT · TYPESCRIPT",
+              "NATIVE IOS · SWIFT · FLUTTER",
+              "POSTGRESQL · MONGODB · DOCKER",
+            ].map((item, i) => (
+              <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 14, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
+                <span style={{ color: "var(--emerald)" }}>◆</span>
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
 
         {/* ── PROJECTS SHOWCASE + ARCHITECTURE DRAWER ── */}
         <section id="projects" className="section">
