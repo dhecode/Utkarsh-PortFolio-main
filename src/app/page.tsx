@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   agentPassages,
   agentPresets,
@@ -8,13 +8,11 @@ import {
   experienceSpans,
   moreBuilds,
   profile,
-  signals,
-  thesis,
-  tickerResults,
   toolbox,
+  type CaseStudy,
 } from "@/data/portfolio";
 
-/* ── Lightweight Okapi BM25 Local Retriever (zero network calls) ── */
+/* ── Local Okapi BM25 Retriever ── */
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
@@ -57,336 +55,38 @@ function queryBM25(query: string) {
   if (top.length === 0) {
     return {
       abstained: true,
-      topScore: scored[0]?.score ?? 0,
       answer:
-        "Evidence below threshold — I abstain rather than hallucinate. Try asking about Codezyng, Mosaic Marketing, AI Bot Store, his tech stack, or education.",
+        "No strong match in local knowledge base. Try asking about Codezyng, Mosaic Marketing, AI Bot Store, iOS apps, or his tech stack.",
       citations: [] as string[],
     };
   }
   return {
     abstained: false,
-    topScore: top[0].score,
     answer: top.map((t) => t.text).join(" "),
     citations: top.map((t) => t.source),
   };
 }
 
-/* ── Interactive Founder & AI Agent Graph Canvas ── */
-interface GraphNode {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  label: string;
-  fault: boolean;
-  recovering: boolean;
-}
-
-function AgentGraphCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [events, setEvents] = useState<string[]>([
-    "● routed lead-bot#04 → Telegram",
-    "● shipped ios-build#30k · 99.8% crash-free",
-    "● optimized api#12 → −62% latency",
-  ]);
-  const nodesRef = useRef<GraphNode[]>([]);
-  const hoverIdxRef = useRef<number>(-1);
-
-  useEffect(() => {
-    const labels = [
-      "founder.core",
-      "ai.router",
-      "rag.eval",
-      "next.ui",
-      "node.api",
-      "swift.ios",
-      "pg.store",
-      "bot.worker",
-      "ml.model",
-      "docker.pod",
-      "stripe.pay",
-      "etl.pipe",
-    ];
-    nodesRef.current = labels.map((label, i) => ({
-      x: 70 + ((i * 97) % 340),
-      y: 60 + ((i * 73) % 260),
-      vx: ((i % 3) - 1) * 0.25 + 0.12,
-      vy: (((i + 1) % 3) - 1) * 0.22 + 0.1,
-      label,
-      fault: i === 2,
-      recovering: false,
-    }));
-
-    let raf = 0;
-    const render = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const lineColor = isLight ? "rgba(18,18,23,0.22)" : "rgba(243,241,237,0.22)";
-      const nodeColor = isLight ? "rgba(18,18,23,0.75)" : "rgba(243,241,237,0.82)";
-      const nodes = nodesRef.current;
-
-      for (const n of nodes) {
-        n.x += n.vx;
-        n.y += n.vy;
-        if (n.x < 28 || n.x > w - 28) n.vx *= -1;
-        if (n.y < 28 || n.y > h - 28) n.vy *= -1;
-      }
-
-      // Draw edges
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[i].x - nodes[j].x;
-          const dy = nodes[i].y - nodes[j].y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 145) {
-            ctx.beginPath();
-            ctx.moveTo(nodes[i].x, nodes[i].y);
-            ctx.lineTo(nodes[j].x, nodes[j].y);
-            ctx.strokeStyle =
-              nodes[i].fault || nodes[j].fault ? "rgba(255,92,57,0.35)" : lineColor;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw nodes
-      nodes.forEach((n, idx) => {
-        const isHovered = idx === hoverIdxRef.current;
-        const radius = isHovered ? 6.5 : n.fault ? 5.5 : 3.8;
-
-        if (n.fault || isHovered) {
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, radius + 9, 0, Math.PI * 2);
-          ctx.strokeStyle = n.fault
-            ? "rgba(255,92,57,0.55)"
-            : "rgba(56,189,248,0.45)";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        }
-
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = n.fault
-          ? "#ff5c39"
-          : n.recovering
-            ? "#34d399"
-            : isHovered
-              ? "#38bdf8"
-              : nodeColor;
-        ctx.fill();
-
-        if (isHovered || n.fault) {
-          ctx.font = '11px "JetBrains Mono", monospace';
-          ctx.fillStyle = isLight ? "#121217" : "#f3f1ed";
-          ctx.fillText(n.label, n.x + 10, n.y + 4);
-        }
-      });
-
-      raf = requestAnimationFrame(render);
-    };
-
-    raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * e.currentTarget.width;
-    const y = ((e.clientY - rect.top) / rect.height) * e.currentTarget.height;
-    let found = -1;
-    nodesRef.current.forEach((n, i) => {
-      if (Math.hypot(n.x - x, n.y - y) < 22) found = i;
-    });
-    hoverIdxRef.current = found;
-  };
-
-  const handleClick = () => {
-    const idx = hoverIdxRef.current;
-    if (idx === -1) return;
-    const target = nodesRef.current[idx];
-    target.fault = true;
-    setEvents((prev) => [
-      `● fault injected in ${target.label} → auto-rerouting`,
-      ...prev.slice(0, 2),
-    ]);
-    setTimeout(() => {
-      target.fault = false;
-      target.recovering = true;
-      setEvents((prev) => [
-        `● ${target.label} recovered · 0 dropped requests`,
-        ...prev.slice(0, 2),
-      ]);
-      setTimeout(() => {
-        target.recovering = false;
-      }, 1500);
-    }, 900);
-  };
-
-  return (
-    <div style={{ position: "relative" }}>
-      <div
-        className="card"
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          padding: 18,
-          background:
-            "radial-gradient(circle at 65% 35%, rgba(255,92,57,0.14), transparent 62%), var(--bg-card)",
-        }}
-      >
-        {/* Top bar inside graph card */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 10,
-          }}
-        >
-          <span
-            className="font-mono"
-            style={{ fontSize: 11, color: "var(--text-muted)", letterSpacing: "0.06em" }}
-          >
-            LIVE · AGENT GRAPH ↳ click node to test recovery
-          </span>
-          <span className="pulse-dot" />
-        </div>
-
-        {/* Canvas */}
-        <canvas
-          ref={canvasRef}
-          width={440}
-          height={320}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={() => (hoverIdxRef.current = -1)}
-          onClick={handleClick}
-          style={{ width: "100%", height: "auto", display: "block", cursor: "crosshair" }}
-        />
-
-        {/* Floating agent pills */}
-        <div
-          className="font-mono"
-          style={{
-            position: "absolute",
-            top: 66,
-            right: 26,
-            padding: "5px 10px",
-            borderRadius: 6,
-            background: "#ff5c39",
-            color: "#09090b",
-            fontSize: 10,
-            fontWeight: 700,
-            boxShadow: "0 8px 24px rgba(255,92,57,0.35)",
-            pointerEvents: "none",
-          }}
-        >
-          founder.agent · shipping
-        </div>
-        <div
-          className="font-mono"
-          style={{
-            position: "absolute",
-            bottom: 84,
-            left: 24,
-            padding: "5px 10px",
-            borderRadius: 6,
-            background: "#34d399",
-            color: "#09090b",
-            fontSize: 10,
-            fontWeight: 700,
-            boxShadow: "0 8px 24px rgba(52,211,153,0.28)",
-            pointerEvents: "none",
-          }}
-        >
-          eval.agent · 0.98 grounded
-        </div>
-
-        {/* Event log */}
-        <div
-          style={{
-            marginTop: 10,
-            paddingTop: 10,
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-          }}
-        >
-          {events.map((ev, i) => (
-            <div
-              key={i}
-              className="font-mono"
-              style={{
-                fontSize: 11,
-                color: i === 0 ? "var(--text-dim)" : "var(--text-muted)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {ev}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Main Page ── */
 export default function Home() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [cmdOpen, setCmdOpen] = useState(false);
-  const [cmdQuery, setCmdQuery] = useState("");
-  const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
-  const [activeSpanId, setActiveSpanId] = useState<string>(experienceSpans[0].id);
-  const [agentInput, setAgentInput] = useState("");
-  const [agentLog, setAgentLog] = useState<
-    Array<{ q: string; answer: string; citations: string[]; score: number; abstained: boolean }>
+  const [imgSrc, setImgSrc] = useState(profile.photo);
+  const [consoleTab, setConsoleTab] = useState<"ventures" | "metrics" | "stack">("ventures");
+  const [projFilter, setProjFilter] = useState<"All" | "AI & Agents" | "Full-Stack" | "Mobile">("All");
+  const [selectedProject, setSelectedProject] = useState<CaseStudy | null>(null);
+  const [activeExpId, setActiveExpId] = useState<string>(experienceSpans[0].id);
+  const [copilotQuery, setCopilotQuery] = useState("");
+  const [copilotHistory, setCopilotHistory] = useState<
+    Array<{ q: string; a: string; citations: string[] }>
   >([]);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdSearch, setCmdSearch] = useState("");
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactMsg, setContactMsg] = useState("");
-  const [imgSrc, setImgSrc] = useState(profile.photo);
-  const [activeSection, setActiveSection] = useState("INTRO");
-  const [istTime, setIstTime] = useState("15:50:00 IST");
 
-  // Live IST clock
-  useEffect(() => {
-    const tick = () => {
-      try {
-        const now = new Date();
-        const fmt = new Intl.DateTimeFormat("en-GB", {
-          timeZone: "Asia/Kolkata",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(now);
-        setIstTime(`${fmt} IST`);
-      } catch {
-        setIstTime("IST");
-      }
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Theme sync
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  // Keyboard shortcuts: Cmd/Ctrl+K menu, T theme
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -394,221 +94,162 @@ export default function Home() {
         setCmdOpen((o) => !o);
       } else if (e.key === "Escape") {
         setCmdOpen(false);
-      } else if (
-        e.key.toLowerCase() === "t" &&
-        !["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)
-      ) {
-        setTheme((t) => (t === "dark" ? "light" : "dark"));
+        setSelectedProject(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Scroll section spy
-  useEffect(() => {
-    const sections = [
-      { id: "intro", label: "INTRO" },
-      { id: "thesis", label: "THESIS" },
-      { id: "runs", label: "SELECTED RUNS" },
-      { id: "experience", label: "TRACE" },
-      { id: "agent", label: "ASK AGENT" },
-      { id: "signal", label: "SIGNAL" },
-      { id: "toolbox", label: "TOOLBOX" },
-      { id: "contact", label: "CONTACT" },
-    ];
-    const onScroll = () => {
-      const y = window.scrollY + 240;
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sections[i].id);
-        if (el && el.offsetTop <= y) {
-          setActiveSection(sections[i].label);
-          break;
-        }
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const filteredProjects = useMemo(() => {
+    if (projFilter === "All") return caseStudies;
+    if (projFilter === "AI & Agents")
+      return caseStudies.filter((c) =>
+        ["ai-bot-store", "telegram-job-lead-bot", "stock-market-predictor"].includes(c.id)
+      );
+    if (projFilter === "Full-Stack")
+      return caseStudies.filter((c) => ["node-postgres-docker", "amazon-rjs"].includes(c.id));
+    return caseStudies.filter((c) => c.id === "expense-tracker-ios");
+  }, [projFilter]);
 
-  const activeSpan = useMemo(
-    () => experienceSpans.find((s) => s.id === activeSpanId) || experienceSpans[0],
-    [activeSpanId]
+  const activeExp = useMemo(
+    () => experienceSpans.find((s) => s.id === activeExpId) || experienceSpans[0],
+    [activeExpId]
   );
 
-  const runAgentQuery = (q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) return;
-    const res = queryBM25(trimmed);
+  const askCopilot = (q: string) => {
+    const clean = q.trim();
+    if (!clean) return;
+    const res = queryBM25(clean);
     if (!res) return;
-    setAgentLog((prev) => [
-      {
-        q: trimmed,
-        answer: res.answer,
-        citations: res.citations,
-        score: res.topScore,
-        abstained: res.abstained,
-      },
+    setCopilotHistory((prev) => [
+      { q: clean, a: res.answer, citations: res.citations },
       ...prev,
     ]);
-    setAgentInput("");
+    setCopilotQuery("");
   };
 
-  const cmdItems = [
-    { label: "01 · Thesis", action: () => document.getElementById("thesis")?.scrollIntoView() },
-    { label: "02 · Selected Runs (Case Files)", action: () => document.getElementById("runs")?.scrollIntoView() },
-    { label: "03 · Experience Trace", action: () => document.getElementById("experience")?.scrollIntoView() },
-    { label: "04 · Ask Utkarsh Agent (BM25)", action: () => document.getElementById("agent")?.scrollIntoView() },
-    { label: "05 · Signal & Scale", action: () => document.getElementById("signal")?.scrollIntoView() },
-    { label: "06 · Toolbox", action: () => document.getElementById("toolbox")?.scrollIntoView() },
-    { label: "07 · Contact", action: () => document.getElementById("contact")?.scrollIntoView() },
-    { label: "Toggle Dark / Light Theme (T)", action: () => setTheme((t) => (t === "dark" ? "light" : "dark")) },
-    { label: "Open GitHub (@dhecode) ↗", action: () => window.open(profile.github, "_blank") },
-    { label: "Open LinkedIn ↗", action: () => window.open(profile.linkedin, "_blank") },
-    { label: "Open Résumé PDF ↗", action: () => window.open(profile.resume, "_blank") },
-  ].filter((item) => item.label.toLowerCase().includes(cmdQuery.toLowerCase()));
+  const commands = [
+    { label: "Jump to Projects", run: () => document.getElementById("projects")?.scrollIntoView() },
+    { label: "Jump to Experience", run: () => document.getElementById("experience")?.scrollIntoView() },
+    { label: "Jump to Utkarsh AI Copilot", run: () => document.getElementById("copilot")?.scrollIntoView() },
+    { label: "Jump to Tech Stack", run: () => document.getElementById("stack")?.scrollIntoView() },
+    { label: "Jump to Contact", run: () => document.getElementById("contact")?.scrollIntoView() },
+    { label: "Toggle Light / Dark Mode", run: () => setTheme((t) => (t === "dark" ? "light" : "dark")) },
+    { label: "Open GitHub (@dhecode) ↗", run: () => window.open(profile.github, "_blank") },
+    { label: "Open LinkedIn ↗", run: () => window.open(profile.linkedin, "_blank") },
+    { label: "View Résumé PDF ↗", run: () => window.open(profile.resume, "_blank") },
+  ].filter((c) => c.label.toLowerCase().includes(cmdSearch.toLowerCase()));
 
   return (
-    <div className="grid-overlay" style={{ minHeight: "100vh" }}>
-      {/* ── Top Sticky Editorial Bar ── */}
+    <div className="aurora-bg" style={{ minHeight: "100vh" }}>
+      {/* ── Floating Glass Navbar ── */}
       <header
         style={{
           position: "sticky",
-          top: 0,
-          zIndex: 50,
-          backdropFilter: "blur(16px)",
-          background: "color-mix(in srgb, var(--bg) 82%, transparent)",
-          borderBottom: "1px solid var(--border)",
+          top: 14,
+          zIndex: 40,
+          padding: "0 16px",
         }}
       >
         <div
-          className="container"
+          className="container bento"
           style={{
-            height: 64,
+            height: 58,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            padding: "0 18px",
           }}
         >
           <a
-            href="#intro"
+            href="#top"
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              gap: 10,
               textDecoration: "none",
               color: "var(--text)",
+              fontWeight: 700,
+              fontSize: 15,
             }}
           >
-            <div
-              className="font-serif-italic"
+            <span
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: "50%",
-                border: "1px solid var(--border-strong)",
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                background: "linear-gradient(135deg, var(--emerald), var(--cobalt))",
+                color: "#fff",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 18,
+                fontSize: 14,
+                fontWeight: 800,
               }}
             >
-              {profile.monogram}
-            </div>
-            <span
-              className="font-mono hide-mobile"
-              style={{ fontSize: 12, letterSpacing: "0.08em", fontWeight: 600 }}
-            >
-              {profile.name.toUpperCase()}
+              U
+            </span>
+            <span>Utkarsh</span>
+            <span className="chip hide-sm" style={{ padding: "2px 8px", fontSize: 10, color: "var(--cobalt)", borderColor: "rgba(56,189,248,0.3)" }}>
+              @dhecode
             </span>
           </a>
 
-          {/* Center active section pill */}
-          <div
-            className="font-mono"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 14px",
-              borderRadius: 999,
-              border: "1px solid var(--border)",
-              background: "var(--bg-card)",
-              fontSize: 11,
-              letterSpacing: "0.1em",
-              color: "var(--text-dim)",
-            }}
-          >
-            <span className="pulse-dot" />
-            {activeSection}
-          </div>
+          <nav className="hide-sm" style={{ display: "flex", gap: 24, fontSize: 13.5, fontWeight: 500 }}>
+            {[
+              ["Projects", "#projects"],
+              ["Experience", "#experience"],
+              ["AI Copilot", "#copilot"],
+              ["Stack", "#stack"],
+              ["Contact", "#contact"],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                style={{ color: "var(--text-dim)", textDecoration: "none" }}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
 
-          {/* Right controls */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               onClick={() => setCmdOpen(true)}
-              className="btn-outline font-mono"
-              style={{ padding: "7px 14px", fontSize: 12 }}
+              className="btn-secondary font-mono"
+              style={{ padding: "6px 11px", fontSize: 11.5 }}
             >
-              Menu{" "}
-              <span
-                style={{
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  border: "1px solid var(--border)",
-                  fontSize: 10,
-                  color: "var(--text-muted)",
-                }}
-              >
-                ⌘K
-              </span>
+              ⌘K
             </button>
             <button
               onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              className="btn-secondary"
+              style={{ padding: "6px 10px", fontSize: 13 }}
               aria-label="Toggle theme"
-              className="btn-outline"
-              style={{ width: 34, height: 34, padding: 0, justifyContent: "center" }}
             >
-              ◐
+              {theme === "dark" ? "☀" : "☾"}
             </button>
+            <a
+              href={profile.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary hide-sm"
+              style={{ padding: "7px 14px", fontSize: 12.5 }}
+            >
+              Résumé ↗
+            </a>
           </div>
         </div>
       </header>
 
-      <main>
-        {/* ── HERO ── */}
-        <section id="intro" style={{ paddingTop: 48, paddingBottom: 32 }}>
+      <main id="top">
+        {/* ── HERO SECTION ── */}
+        <section style={{ paddingTop: 64, paddingBottom: 48 }}>
           <div className="container">
-            {/* Metadata bar */}
-            <div
-              className="font-mono"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 12,
-                fontSize: 11,
-                color: "var(--text-muted)",
-                letterSpacing: "0.08em",
-                marginBottom: 42,
-              }}
-            >
+            <div className="hero-split">
+              {/* Left: Founder Identity + Pitch */}
               <div>
-                <div>{profile.roleLine}</div>
-                <div style={{ marginTop: 4 }}>{profile.prevLine}</div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div>
-                  {profile.locationLabel} · {istTime}
-                </div>
-                <div style={{ marginTop: 4 }}>{profile.coords}</div>
-              </div>
-            </div>
-
-            <div className="hero-grid">
-              {/* Left */}
-              <div>
-                {/* Avatar + availability */}
                 <div
                   style={{
                     display: "inline-flex",
@@ -618,7 +259,7 @@ export default function Home() {
                     borderRadius: 999,
                     border: "1px solid var(--border)",
                     background: "var(--bg-card)",
-                    marginBottom: 28,
+                    marginBottom: 24,
                   }}
                 >
                   <img
@@ -626,414 +267,386 @@ export default function Home() {
                     onError={() => setImgSrc(profile.fallbackPhoto)}
                     alt={profile.name}
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 36,
+                      height: 36,
                       borderRadius: "50%",
                       objectFit: "cover",
-                      border: "1px solid var(--border-strong)",
+                      border: "2px solid var(--emerald)",
                     }}
                   />
-                  <span className="pulse-dot" />
-                  <span className="font-mono" style={{ fontSize: 11, color: "var(--text-dim)" }}>
-                    {profile.availability}
+                  <span className="live-dot" />
+                  <span className="font-mono" style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
+                    Founder & AI Engineer · Available for Hire & Clients
                   </span>
                 </div>
 
                 <h1
                   style={{
-                    fontSize: "clamp(40px, 5.4vw, 66px)",
-                    fontWeight: 700,
-                    lineHeight: 1.04,
+                    fontSize: "clamp(38px, 5vw, 62px)",
+                    fontWeight: 800,
+                    lineHeight: 1.06,
                     letterSpacing: "-0.035em",
-                    marginBottom: 24,
+                    marginBottom: 20,
                   }}
                 >
-                  {profile.heroHeadlinePrefix}{" "}
-                  <span className="font-serif-italic squiggle-accent">
-                    {profile.heroHeadlineMid}
-                  </span>{" "}
-                  — and{" "}
-                  <span className="font-serif-italic" style={{ color: "var(--accent)" }}>
-                    {profile.heroHeadlineEnd}
-                  </span>
+                  Shipping <span className="grad-emerald">AI Products</span> from Zero to Production Scale.
                 </h1>
 
                 <p
                   style={{
-                    fontSize: 16,
+                    fontSize: 16.5,
                     lineHeight: 1.7,
                     color: "var(--text-dim)",
-                    maxWidth: 540,
-                    marginBottom: 32,
+                    maxWidth: 560,
+                    marginBottom: 28,
                   }}
                 >
-                  {profile.heroSub}
+                  I’m <strong>Utkarsh Srivastava</strong> — an AI Engineer and Founder-minded builder. From autonomous LLM agents and high-throughput APIs to 30,000+ user mobile apps, I help teams and clients ship production products fast.
                 </p>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-                  <a href="#runs" className="btn-solid">
-                    See the work <span>→</span>
-                  </a>
-                  <a href="#agent" className="btn-outline font-mono" style={{ fontSize: 12 }}>
-                    Ask my agent · BM25 local
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  <a href="#projects" className="btn-primary">
+                    Explore Shipped Work →
                   </a>
                   <a
-                    href={profile.resume}
+                    href={profile.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-outline font-mono"
-                    style={{ fontSize: 12 }}
+                    className="btn-secondary"
                   >
-                    Résumé ↗
+                    GitHub (28 Repos) ↗
+                  </a>
+                  <a
+                    href={profile.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    LinkedIn ↗
                   </a>
                 </div>
               </div>
 
-              {/* Right: Interactive Agent Graph */}
-              <AgentGraphCanvas />
-            </div>
+              {/* Right: Interactive Founder Portrait + Live Command Console */}
+              <div className="bento" style={{ padding: 22 }}>
+                {/* Header with Portrait */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 16,
+                    paddingBottom: 18,
+                    borderBottom: "1px solid var(--border)",
+                    marginBottom: 16,
+                  }}
+                >
+                  <img
+                    src={imgSrc}
+                    onError={() => setImgSrc(profile.fallbackPhoto)}
+                    alt={profile.name}
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 16,
+                      objectFit: "cover",
+                      border: "1px solid var(--border-strong)",
+                    }}
+                  />
+                  <div>
+                    <div style={{ fontSize: 18, fontWeight: 700 }}>{profile.name}</div>
+                    <div className="font-mono" style={{ fontSize: 11.5, color: "var(--emerald)", marginTop: 2 }}>
+                      AI Engineer · Full-Stack · iOS
+                    </div>
+                    <div className="font-mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+                      Mosaic Marketing · prev. Codezyng
+                    </div>
+                  </div>
+                </div>
 
-            {/* Giant Editorial Name */}
-            <div
-              style={{
-                marginTop: 56,
-                paddingTop: 20,
-                borderTop: "1px solid var(--border)",
-                fontSize: "clamp(38px, 8.2vw, 114px)",
-                fontWeight: 800,
-                letterSpacing: "-0.045em",
-                lineHeight: 0.92,
-                color: "var(--text)",
-                userSelect: "none",
-              }}
-            >
-              UTKARSH SRIVASTAVA
-            </div>
-          </div>
-        </section>
+                {/* Interactive Console Tabs */}
+                <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
+                  {(
+                    [
+                      ["ventures", "Active Focus"],
+                      ["metrics", "Proven Impact"],
+                      ["stack", "Core Stack"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      onClick={() => setConsoleTab(id)}
+                      className="font-mono"
+                      style={{
+                        flex: 1,
+                        padding: "8px 10px",
+                        borderRadius: 10,
+                        border: "1px solid",
+                        borderColor: consoleTab === id ? "var(--emerald)" : "var(--border)",
+                        background:
+                          consoleTab === id ? "rgba(59,130,246,0.15)" : "var(--pill-bg)",
+                        color: consoleTab === id ? "var(--emerald)" : "var(--text-dim)",
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
-        {/* ── RESULTS TICKER ── */}
-        <div
-          style={{
-            borderTop: "1px solid var(--border)",
-            padding: "18px 0",
-            overflow: "hidden",
-            background: "var(--bg-elev)",
-          }}
-        >
-          <div className="marquee-track">
-            {[...tickerResults, ...tickerResults].map((item, idx) => (
-              <div
-                key={idx}
-                className="font-mono"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 10,
-                  fontSize: 12,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span style={{ color: "var(--text-muted)" }}>{item.label}</span>
-                <span style={{ color: "var(--text)", fontWeight: 700 }}>{item.value}</span>
-                <span style={{ color: "var(--accent)" }}>✳</span>
+                {consoleTab === "ventures" && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {[
+                      {
+                        title: "AI Bot Store",
+                        desc: "Marketplace for discovering & deploying autonomous AI agents",
+                        badge: "AI Agents",
+                      },
+                      {
+                        title: "Telegram Job Lead Bot",
+                        desc: "24/7 automated hiring signal & contract lead pipeline",
+                        badge: "Automation",
+                      },
+                      {
+                        title: "Production Full-Stack & ETL",
+                        desc: "Client analytics & high-throughput APIs at Mosaic Marketing",
+                        badge: "Current Role",
+                      },
+                    ].map((v) => (
+                      <div
+                        key={v.title}
+                        style={{
+                          padding: "12px 14px",
+                          borderRadius: 12,
+                          background: "var(--bg-elev)",
+                          border: "1px solid var(--border)",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600 }}>{v.title}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
+                            {v.desc}
+                          </div>
+                        </div>
+                        <span className="chip" style={{ flexShrink: 0 }}>
+                          {v.badge}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {consoleTab === "metrics" && (
+                  <div className="bento-2" style={{ gap: 10 }}>
+                    {[
+                      { val: "30,000+", lbl: "Mobile App Users" },
+                      { val: "−62%", lbl: "API Latency Cut" },
+                      { val: "200+", lbl: "Live Stock Tickers" },
+                      { val: "+45%", lbl: "UI Speed Gain" },
+                    ].map((m) => (
+                      <div
+                        key={m.lbl}
+                        style={{
+                          padding: 14,
+                          borderRadius: 12,
+                          background: "var(--bg-elev)",
+                          border: "1px solid var(--border)",
+                        }}
+                      >
+                        <div
+                          className="font-mono"
+                          style={{ fontSize: 22, fontWeight: 700, color: "var(--emerald)" }}
+                        >
+                          {m.val}
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}>
+                          {m.lbl}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {consoleTab === "stack" && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {[
+                      "Python",
+                      "TypeScript",
+                      "Next.js",
+                      "React",
+                      "Node.js",
+                      "LLMs & Agents",
+                      "LangChain",
+                      "Swift / UIKit",
+                      "Flutter",
+                      "PostgreSQL",
+                      "MongoDB",
+                      "Docker",
+                    ].map((s) => (
+                      <span key={s} className="chip">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── 01 · THESIS ── */}
-        <section id="thesis" className="section">
-          <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 01 · Thesis
             </div>
-            <p
-              style={{
-                fontSize: "clamp(24px, 3.2vw, 40px)",
-                lineHeight: 1.32,
-                fontWeight: 500,
-                letterSpacing: "-0.025em",
-                maxWidth: 940,
-              }}
-            >
-              {thesis}
-            </p>
+
+            {/* ── BENTO IMPACT STRIP ── */}
+            <div className="bento-4" style={{ marginTop: 36 }}>
+              {[
+                { num: "30,000+", label: "Production Mobile Users", sub: "iOS & Flutter @ Codezyng" },
+                { num: "−62%", label: "API Response Time", sub: "Node.js + MongoDB @ Mosaic" },
+                { num: "200+", label: "Real-Time Stock Streams", sub: "+35% engagement fintech app" },
+                { num: "28", label: "Public GitHub Repos", sub: "AI, Full-Stack & Native iOS" },
+              ].map((stat) => (
+                <div key={stat.label} className="bento" style={{ padding: "20px 22px" }}>
+                  <div
+                    className="font-mono grad-emerald"
+                    style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}
+                  >
+                    {stat.num}
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>{stat.label}</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>
+                    {stat.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* ── 02 · SELECTED RUNS (CASE FILES) ── */}
-        <section id="runs" className="section">
+        {/* ── PROJECTS SHOWCASE + ARCHITECTURE DRAWER ── */}
+        <section id="projects" className="section">
           <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 02 · Selected runs
-            </div>
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "flex-end",
                 flexWrap: "wrap",
-                gap: 20,
-                marginBottom: 40,
+                gap: 18,
+                marginBottom: 28,
               }}
             >
               <div>
-                <h2
-                  style={{
-                    fontSize: "clamp(30px, 4vw, 46px)",
-                    fontWeight: 700,
-                    letterSpacing: "-0.03em",
-                  }}
-                >
-                  Six case files.{" "}
-                  <span className="font-serif-italic" style={{ color: "var(--accent)" }}>
-                    Shipped & measured.
-                  </span>
+                <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", marginBottom: 8 }}>
+                  SELECTED PRODUCTS & SYSTEMS
+                </div>
+                <h2 style={{ fontSize: "clamp(28px, 3.6vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em" }}>
+                  Built to ship. Engineered to scale.
                 </h2>
-                <p style={{ color: "var(--text-dim)", marginTop: 10, maxWidth: 560, fontSize: 15 }}>
-                  Each card shows what I owned, the architecture, and the real outcome. Flip any card to inspect what’s under the hood.
-                </p>
               </div>
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-outline font-mono"
-                style={{ fontSize: 12 }}
-              >
-                All 28 repos on GitHub ↗
-              </a>
-            </div>
 
-            <div className="two-col">
-              {caseStudies.map((cs) => {
-                const flipped = !!flippedIds[cs.id];
-                return (
-                  <div
-                    key={cs.id}
-                    className="card"
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {(["All", "AI & Agents", "Full-Stack", "Mobile"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setProjFilter(tab)}
+                    className="font-mono"
                     style={{
-                      padding: 28,
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      minHeight: 330,
+                      padding: "8px 14px",
+                      borderRadius: 10,
+                      border: "1px solid",
+                      borderColor: projFilter === tab ? "var(--emerald)" : "var(--border)",
+                      background:
+                        projFilter === tab ? "rgba(59,130,246,0.15)" : "var(--bg-card)",
+                      color: projFilter === tab ? "var(--emerald)" : "var(--text-dim)",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
                     }}
                   >
-                    {!flipped ? (
-                      <>
-                        <div>
-                          <div
-                            className="font-mono"
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontSize: 11,
-                              color: "var(--text-muted)",
-                              marginBottom: 14,
-                            }}
-                          >
-                            <span>{cs.index}</span>
-                            <span>{cs.category}</span>
-                          </div>
-                          <h3
-                            style={{
-                              fontSize: 24,
-                              fontWeight: 700,
-                              letterSpacing: "-0.025em",
-                              marginBottom: 10,
-                            }}
-                          >
-                            {cs.title}
-                          </h3>
-                          <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--text-dim)" }}>
-                            {cs.summary}
-                          </p>
-                        </div>
-
-                        <div style={{ marginTop: 24 }}>
-                          <div
-                            style={{
-                              padding: "14px 16px",
-                              borderRadius: 10,
-                              background: "var(--bg-elev)",
-                              border: "1px solid var(--border)",
-                              marginBottom: 16,
-                            }}
-                          >
-                            <div
-                              className="font-mono"
-                              style={{
-                                fontSize: 22,
-                                fontWeight: 700,
-                                color: "var(--accent)",
-                              }}
-                            >
-                              {cs.metricValue}
-                            </div>
-                            <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
-                              {cs.metricLabel}
-                            </div>
-                            <div
-                              className="font-mono"
-                              style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}
-                            >
-                              {cs.secondaryMetric}
-                            </div>
-                          </div>
-
-                          <div
-                            style={{
-                              display: "flex",
-                              flexWrap: "wrap",
-                              gap: 6,
-                              marginBottom: 18,
-                            }}
-                          >
-                            {cs.stack.map((t) => (
-                              <span key={t} className="tag">
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                            }}
-                          >
-                            <button
-                              onClick={() =>
-                                setFlippedIds((prev) => ({ ...prev, [cs.id]: true }))
-                              }
-                              className="btn-outline font-mono"
-                              style={{ padding: "7px 14px", fontSize: 11 }}
-                            >
-                              ↺ Under the hood
-                            </button>
-                            <a
-                              href={cs.github}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-mono"
-                              style={{
-                                fontSize: 12,
-                                color: "var(--text)",
-                                textDecoration: "none",
-                              }}
-                            >
-                              GitHub ↗
-                            </a>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div>
-                          <div
-                            className="font-mono"
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontSize: 11,
-                              color: "var(--accent)",
-                              marginBottom: 12,
-                            }}
-                          >
-                            <span>UNDER THE HOOD · {cs.title}</span>
-                            <button
-                              onClick={() =>
-                                setFlippedIds((prev) => ({ ...prev, [cs.id]: false }))
-                              }
-                              style={{
-                                background: "none",
-                                border: "none",
-                                color: "var(--text-dim)",
-                                cursor: "pointer",
-                                fontFamily: "inherit",
-                                fontSize: 11,
-                              }}
-                            >
-                              ↺ Flip back
-                            </button>
-                          </div>
-                          <p
-                            className="font-mono"
-                            style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 14 }}
-                          >
-                            my part — {cs.ownership}
-                          </p>
-                          <ul
-                            style={{
-                              listStyle: "none",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: 10,
-                            }}
-                          >
-                            {cs.underTheHood.map((bullet, i) => (
-                              <li
-                                key={i}
-                                style={{
-                                  display: "flex",
-                                  gap: 8,
-                                  fontSize: 13,
-                                  lineHeight: 1.55,
-                                  color: "var(--text-dim)",
-                                }}
-                              >
-                                <span style={{ color: "var(--accent)" }}>▹</span>
-                                {bullet}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div
-                          className="font-mono"
-                          style={{
-                            marginTop: 20,
-                            paddingTop: 12,
-                            borderTop: "1px solid var(--border)",
-                            fontSize: 11,
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          note: {cs.caveat}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
+                    {tab}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* More Builds */}
-            <div style={{ marginTop: 40 }}>
-              <div
-                className="font-mono"
-                style={{
-                  fontSize: 11,
-                  letterSpacing: "0.12em",
-                  color: "var(--text-muted)",
-                  textTransform: "uppercase",
-                  marginBottom: 16,
-                }}
-              >
-                More builds & experiments
+            <div className="bento-3">
+              {filteredProjects.map((proj) => (
+                <div
+                  key={proj.id}
+                  onClick={() => setSelectedProject(proj)}
+                  className="bento bento-interactive"
+                  style={{
+                    padding: 24,
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    minHeight: 285,
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 14,
+                      }}
+                    >
+                      <span className="chip">{proj.category}</span>
+                      <span className="font-mono" style={{ fontSize: 11, color: "var(--emerald)" }}>
+                        Inspect →
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: 19, fontWeight: 700, marginBottom: 8 }}>{proj.title}</h3>
+                    <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--text-dim)" }}>
+                      {proj.summary}
+                    </p>
+                  </div>
+
+                  <div style={{ marginTop: 20 }}>
+                    <div
+                      className="font-mono"
+                      style={{
+                        fontSize: 12,
+                        color: "var(--text)",
+                        marginBottom: 12,
+                        padding: "8px 12px",
+                        borderRadius: 10,
+                        background: "var(--bg-elev)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <strong style={{ color: "var(--emerald)" }}>{proj.metricValue}</strong> ·{" "}
+                      {proj.metricLabel}
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {proj.stack.slice(0, 4).map((t) => (
+                        <span key={t} className="chip" style={{ fontSize: 10.5 }}>
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Additional Experiments Row */}
+            <div style={{ marginTop: 28 }}>
+              <div className="font-mono" style={{ fontSize: 11.5, color: "var(--text-muted)", marginBottom: 12 }}>
+                MORE OPEN-SOURCE & HACKATHON BUILDS
               </div>
-              <div className="three-col">
+              <div className="bento-3">
                 {moreBuilds.map((b) => (
                   <a
                     key={b.name}
                     href={b.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="card"
+                    className="bento bento-interactive"
                     style={{
-                      padding: 20,
+                      padding: 18,
                       textDecoration: "none",
                       color: "inherit",
                       display: "block",
@@ -1045,17 +658,15 @@ export default function Home() {
                         display: "flex",
                         justifyContent: "space-between",
                         fontSize: 11,
-                        color: "var(--text-muted)",
-                        marginBottom: 8,
+                        color: "var(--emerald)",
+                        marginBottom: 6,
                       }}
                     >
                       <span>{b.tag}</span>
                       <span>↗</span>
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>
-                      {b.name}
-                    </div>
-                    <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.55 }}>
+                    <div style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 4 }}>{b.name}</div>
+                    <p style={{ fontSize: 12.5, color: "var(--text-dim)", lineHeight: 1.55 }}>
                       {b.desc}
                     </p>
                   </a>
@@ -1065,54 +676,39 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── 03 · EXPERIENCE TRACE TIMELINE ── */}
+        {/* ── EXPERIENCE & EDUCATION ── */}
         <section id="experience" className="section">
           <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 03 · Experience
+            <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", marginBottom: 8 }}>
+              CAREER & EXECUTION
             </div>
-            <div style={{ marginBottom: 32 }}>
-              <div
-                className="font-mono"
-                style={{ fontSize: 13, color: "var(--accent)", marginBottom: 8 }}
-              >
-                ~/ trace --experience
-              </div>
-              <h2
-                style={{
-                  fontSize: "clamp(28px, 3.6vw, 42px)",
-                  fontWeight: 700,
-                  letterSpacing: "-0.03em",
-                  marginBottom: 10,
-                }}
-              >
-                Career rendered as{" "}
-                <span className="font-serif-italic" style={{ color: "var(--accent)" }}>
-                  execution spans.
-                </span>
-              </h2>
-              <p className="font-mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                trace_id 0x7f3a…utkarsh · 5 root spans · click a span to inspect attributes
-              </p>
-            </div>
+            <h2
+              style={{
+                fontSize: "clamp(28px, 3.6vw, 42px)",
+                fontWeight: 800,
+                letterSpacing: "-0.03em",
+                marginBottom: 28,
+              }}
+            >
+              Where I’ve shipped impact.
+            </h2>
 
-            <div className="trace-grid">
-              {/* Left: clickable span list */}
+            <div className="exp-split">
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {experienceSpans.map((sp) => {
-                  const isActive = sp.id === activeSpan.id;
+                  const active = sp.id === activeExp.id;
                   return (
                     <button
                       key={sp.id}
-                      onClick={() => setActiveSpanId(sp.id)}
-                      className="card"
+                      onClick={() => setActiveExpId(sp.id)}
+                      className="bento"
                       style={{
                         textAlign: "left",
                         padding: "16px 18px",
                         cursor: "pointer",
-                        borderColor: isActive ? sp.color : "var(--border)",
-                        background: isActive ? "var(--bg-card-hover)" : "var(--bg-card)",
                         color: "var(--text)",
+                        borderColor: active ? "var(--emerald)" : "var(--border)",
+                        background: active ? "var(--bg-card-hover)" : "var(--bg-card)",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
@@ -1120,64 +716,35 @@ export default function Home() {
                       }}
                     >
                       <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span
-                            style={{
-                              width: 8,
-                              height: 8,
-                              borderRadius: "50%",
-                              background: sp.color,
-                            }}
-                          />
-                          <span style={{ fontWeight: 600, fontSize: 15 }}>{sp.org}</span>
-                        </div>
-                        <div
-                          className="font-mono"
-                          style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}
-                        >
+                        <div style={{ fontWeight: 700, fontSize: 15.5 }}>{sp.org}</div>
+                        <div style={{ fontSize: 12.5, color: "var(--text-dim)", marginTop: 3 }}>
                           {sp.role}
                         </div>
                       </div>
-                      <span
-                        className="font-mono"
-                        style={{
-                          fontSize: 11,
-                          padding: "3px 9px",
-                          borderRadius: 999,
-                          border: "1px solid var(--border)",
-                          color: sp.status === "active" ? "#34d399" : "var(--text-muted)",
-                        }}
-                      >
-                        {sp.duration}
-                      </span>
+                      <span className="chip">{sp.period}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Right: span inspector */}
-              <div className="card" style={{ padding: 26 }}>
+              <div className="bento" style={{ padding: 28 }}>
                 <div
-                  className="font-mono"
                   style={{
                     display: "flex",
+                    justifyContent: "space-between",
                     flexWrap: "wrap",
-                    gap: 16,
-                    fontSize: 11,
-                    color: "var(--text-muted)",
-                    paddingBottom: 14,
-                    borderBottom: "1px solid var(--border)",
-                    marginBottom: 18,
+                    gap: 10,
+                    marginBottom: 14,
                   }}
                 >
-                  <span>span.org = {activeSpan.org}</span>
-                  <span>span.period = {activeSpan.period}</span>
-                  <span>span.location = {activeSpan.location}</span>
+                  <div>
+                    <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)" }}>
+                      {activeExp.org} · {activeExp.location}
+                    </div>
+                    <h3 style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{activeExp.role}</h3>
+                  </div>
+                  <span className="chip">{activeExp.period}</span>
                 </div>
-
-                <h3 style={{ fontSize: 22, fontWeight: 700, marginBottom: 16 }}>
-                  {activeSpan.role}
-                </h3>
 
                 <ul
                   style={{
@@ -1188,7 +755,7 @@ export default function Home() {
                     marginBottom: 22,
                   }}
                 >
-                  {activeSpan.highlights.map((h, i) => (
+                  {activeExp.highlights.map((h, i) => (
                     <li
                       key={i}
                       style={{
@@ -1199,15 +766,15 @@ export default function Home() {
                         color: "var(--text-dim)",
                       }}
                     >
-                      <span style={{ color: activeSpan.color }}>▹</span>
+                      <span style={{ color: "var(--emerald)", fontWeight: 700 }}>✓</span>
                       {h}
                     </li>
                   ))}
                 </ul>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {activeSpan.stack.map((t) => (
-                    <span key={t} className="tag">
+                  {activeExp.stack.map((t) => (
+                    <span key={t} className="chip">
                       {t}
                     </span>
                   ))}
@@ -1217,83 +784,37 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── 04 · ASK MY AGENT (LOCAL BM25 RAG TERMINAL) ── */}
-        <section id="agent" className="section">
+        {/* ── UTKARSH AI COPILOT ── */}
+        <section id="copilot" className="section">
           <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 04 · Ask my agent
-            </div>
-            <h2
-              style={{
-                fontSize: "clamp(28px, 3.6vw, 42px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                marginBottom: 12,
-              }}
-            >
-              Grounded,{" "}
-              <span className="font-serif-italic" style={{ color: "var(--accent)" }}>
-                or silent.
-              </span>
-            </h2>
-            <p
-              className="font-mono"
-              style={{
-                fontSize: 12,
-                color: "var(--text-muted)",
-                marginBottom: 24,
-                lineHeight: 1.7,
-              }}
-            >
-              retriever ··· Okapi BM25 (k1 = 1.4, b = 0.75) ··· local in-browser ··· network: none
-            </p>
-
-            <div className="card" style={{ padding: 24 }}>
+            <div className="bento" style={{ padding: 28 }}>
               <div
-                className="font-mono"
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
-                  alignItems: "center",
-                  fontSize: 12,
-                  color: "var(--text-muted)",
-                  paddingBottom: 14,
-                  borderBottom: "1px solid var(--border)",
-                  marginBottom: 16,
+                  flexWrap: "wrap",
+                  gap: 12,
+                  marginBottom: 18,
                 }}
               >
-                <span>utkarsh-agent — bm25 · local</span>
-                {agentLog.length > 0 && (
-                  <button
-                    onClick={() => setAgentLog([])}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--text-dim)",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                      fontSize: 12,
-                    }}
-                  >
-                    clear
-                  </button>
-                )}
+                <div>
+                  <div className="font-mono" style={{ fontSize: 11.5, color: "var(--emerald)" }}>
+                    INSTANT KNOWLEDGE RETRIEVER · OKAPI BM25
+                  </div>
+                  <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
+                    Ask Utkarsh AI
+                  </h2>
+                </div>
+                <span className="chip">Zero network · Cited answers</span>
               </div>
 
-              <div
-                className="font-mono"
-                style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 12 }}
-              >
-                › ready. ask anything about Utkarsh, or pick one:
-              </div>
-
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                 {agentPresets.map((p) => (
                   <button
                     key={p}
-                    onClick={() => runAgentQuery(p)}
-                    className="btn-outline font-mono"
-                    style={{ padding: "6px 12px", fontSize: 11 }}
+                    onClick={() => askCopilot(p)}
+                    className="btn-secondary"
+                    style={{ padding: "7px 12px", fontSize: 12 }}
                   >
                     {p}
                   </button>
@@ -1303,85 +824,53 @@ export default function Home() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  runAgentQuery(agentInput);
+                  askCopilot(copilotQuery);
                 }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  background: "var(--bg-elev)",
-                  border: "1px solid var(--border)",
-                }}
+                style={{ display: "flex", gap: 10 }}
               >
-                <span className="font-mono" style={{ color: "var(--accent)" }}>
-                  ❯
-                </span>
                 <input
-                  value={agentInput}
-                  onChange={(e) => setAgentInput(e.target.value)}
-                  placeholder="e.g. what did he build with AI or iOS?"
-                  className="font-mono"
+                  value={copilotQuery}
+                  onChange={(e) => setCopilotQuery(e.target.value)}
+                  placeholder="Ask about Utkarsh's AI projects, Mosaic APIs, Codezyng iOS apps, or stack..."
                   style={{
                     flex: 1,
-                    background: "transparent",
-                    border: "none",
-                    outline: "none",
+                    padding: "12px 16px",
+                    borderRadius: 12,
+                    background: "var(--bg-elev)",
+                    border: "1px solid var(--border)",
                     color: "var(--text)",
-                    fontSize: 13,
+                    fontSize: 14,
+                    outline: "none",
                   }}
                 />
-                <button
-                  type="submit"
-                  className="btn-outline font-mono"
-                  style={{ padding: "6px 12px", fontSize: 11 }}
-                >
-                  ask ↵
+                <button type="submit" className="btn-primary">
+                  Ask →
                 </button>
               </form>
 
-              {agentLog.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 18,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
-                  }}
-                >
-                  {agentLog.map((entry, idx) => (
+              {copilotHistory.length > 0 && (
+                <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+                  {copilotHistory.map((item, idx) => (
                     <div
                       key={idx}
                       style={{
-                        padding: 14,
-                        borderRadius: 10,
+                        padding: 16,
+                        borderRadius: 12,
                         background: "var(--bg-elev)",
                         border: "1px solid var(--border)",
                       }}
                     >
-                      <div
-                        className="font-mono"
-                        style={{ fontSize: 12, color: "var(--accent)", marginBottom: 6 }}
-                      >
-                        ❯ {entry.q}
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--emerald)", marginBottom: 6 }}>
+                        Q: {item.q}
                       </div>
-                      <p style={{ fontSize: 13.5, lineHeight: 1.65, color: "var(--text-dim)" }}>
-                        {entry.answer}
+                      <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--text-dim)" }}>
+                        {item.a}
                       </p>
-                      <div
-                        className="font-mono"
-                        style={{
-                          marginTop: 8,
-                          fontSize: 11,
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        score: {entry.score.toFixed(2)} ·{" "}
-                        {entry.abstained
-                          ? "abstained"
-                          : `citations: [${entry.citations.join(", ")}]`}
-                      </div>
+                      {item.citations.length > 0 && (
+                        <div className="font-mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>
+                          sources: {item.citations.join(" · ")}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1390,200 +879,112 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── 05 · SIGNAL ── */}
-        <section id="signal" className="section">
+        {/* ── TECH STACK ── */}
+        <section id="stack" className="section">
           <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 05 · Signal
+            <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", marginBottom: 8 }}>
+              TECHNICAL ARSENAL
             </div>
             <h2
               style={{
                 fontSize: "clamp(28px, 3.6vw, 42px)",
-                fontWeight: 700,
+                fontWeight: 800,
                 letterSpacing: "-0.03em",
-                marginBottom: 28,
-              }}
-            >
-              Scale &{" "}
-              <span className="font-serif-italic" style={{ color: "var(--accent)" }}>
-                proof of work.
-              </span>
-            </h2>
-
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              {signals.map((sig) => (
-                <div
-                  key={sig.idx}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "56px 130px 1fr",
-                    gap: 16,
-                    alignItems: "center",
-                    padding: "22px 0",
-                    borderTop: "1px solid var(--border)",
-                  }}
-                >
-                  <span className="font-mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {sig.idx}
-                  </span>
-                  <span className="tag" style={{ justifySelf: "start" }}>
-                    {sig.badge}
-                  </span>
-                  <div>
-                    <div style={{ fontSize: 19, fontWeight: 600 }}>{sig.title}</div>
-                    <div
-                      className="font-mono"
-                      style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}
-                    >
-                      {sig.sub}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── 06 · TOOLBOX ── */}
-        <section id="toolbox" className="section">
-          <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 06 · Toolbox
-            </div>
-            <div className="four-col">
-              {toolbox.map((col) => (
-                <div key={col.num} className="card" style={{ padding: 22 }}>
-                  <div
-                    className="font-mono"
-                    style={{
-                      fontSize: 11,
-                      color: "var(--accent)",
-                      marginBottom: 14,
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    {col.num} · {col.title}
-                  </div>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 9,
-                    }}
-                  >
-                    {col.items.map((item) => (
-                      <li key={item} style={{ fontSize: 14, color: "var(--text-dim)" }}>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── 07 · CONTACT ── */}
-        <section id="contact" className="section">
-          <div className="container">
-            <div className="section-index">
-              <span className="dot" /> 07 · Contact
-            </div>
-            <h2
-              style={{
-                fontSize: "clamp(32px, 4.5vw, 54px)",
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                marginBottom: 26,
-              }}
-            >
-              Building something ambitious?
-            </h2>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                window.location.href = `mailto:${profile.email}?subject=Hello Utkarsh&body=${encodeURIComponent(contactMsg)}`;
-              }}
-              style={{
-                display: "flex",
-                gap: 10,
-                maxWidth: 580,
                 marginBottom: 24,
               }}
             >
-              <input
-                value={contactMsg}
-                onChange={(e) => setContactMsg(e.target.value)}
-                placeholder="Say hi — it opens directly as an email"
-                style={{
-                  flex: 1,
-                  padding: "13px 18px",
-                  borderRadius: 999,
-                  background: "var(--bg-card)",
-                  border: "1px solid var(--border)",
-                  color: "var(--text)",
-                  fontSize: 14,
-                  outline: "none",
-                }}
-              />
-              <button type="submit" className="btn-solid" style={{ padding: "13px 20px" }}>
-                ↑
-              </button>
-            </form>
+              End-to-end engineering stack.
+            </h2>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-              <button
-                onClick={() => {
-                  navigator.clipboard?.writeText(profile.email);
-                  setCopiedEmail(true);
-                  setTimeout(() => setCopiedEmail(false), 1800);
-                }}
-                className="btn-outline font-mono"
-                style={{ fontSize: 12 }}
-              >
-                {copiedEmail ? "copied!" : `${profile.email} · copy`}
-              </button>
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-outline font-mono"
-                style={{ fontSize: 12 }}
-              >
-                GitHub ↗
-              </a>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-outline font-mono"
-                style={{ fontSize: 12 }}
-              >
-                LinkedIn ↗
-              </a>
-              <a
-                href={profile.resume}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-outline font-mono"
-                style={{ fontSize: 12 }}
-              >
-                Résumé ↗
-              </a>
+            <div className="bento-4">
+              {toolbox.map((group) => (
+                <div key={group.title} className="bento" style={{ padding: 22 }}>
+                  <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", fontWeight: 700, marginBottom: 14 }}>
+                    {group.title}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+                    {group.items.map((item) => (
+                      <span key={item} className="chip">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── CONTACT ── */}
+        <section id="contact" className="section">
+          <div className="container">
+            <div className="bento" style={{ padding: "36px 32px" }}>
+              <div className="bento-2" style={{ alignItems: "center" }}>
+                <div>
+                  <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", marginBottom: 8 }}>
+                    LET’S BUILD TOGETHER
+                  </div>
+                  <h2 style={{ fontSize: "clamp(28px, 3.6vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: 12 }}>
+                    Have an ambitious AI product or role in mind?
+                  </h2>
+                  <p style={{ fontSize: 15, color: "var(--text-dim)", lineHeight: 1.65, marginBottom: 20 }}>
+                    I’m always open to founding-engineer roles, AI product collaborations, and high-velocity teams.
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard?.writeText(profile.email);
+                        setCopiedEmail(true);
+                        setTimeout(() => setCopiedEmail(false), 1800);
+                      }}
+                      className="btn-secondary font-mono"
+                      style={{ fontSize: 12 }}
+                    >
+                      {copiedEmail ? "Copied!" : `${profile.email} (Copy)`}
+                    </button>
+                    <a href={profile.github} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+                      GitHub ↗
+                    </a>
+                    <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+                      LinkedIn ↗
+                    </a>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    window.location.href = `mailto:${profile.email}?subject=Hello Utkarsh&body=${encodeURIComponent(contactMsg)}`;
+                  }}
+                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
+                >
+                  <textarea
+                    rows={4}
+                    value={contactMsg}
+                    onChange={(e) => setContactMsg(e.target.value)}
+                    placeholder="Write a quick note — opens directly in your email client..."
+                    style={{
+                      padding: 14,
+                      borderRadius: 12,
+                      background: "var(--bg-elev)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text)",
+                      fontSize: 14,
+                      outline: "none",
+                      resize: "vertical",
+                    }}
+                  />
+                  <button type="submit" className="btn-primary" style={{ justifyContent: "center" }}>
+                    Send Message →
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* ── FOOTER ── */}
-      <footer
-        style={{
-          borderTop: "1px solid var(--border)",
-          padding: "28px 0",
-        }}
-      >
+      <footer style={{ borderTop: "1px solid var(--border)", padding: "28px 0" }}>
         <div
           className="container font-mono"
           style={{
@@ -1591,23 +992,96 @@ export default function Home() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 12,
-            fontSize: 11,
+            fontSize: 11.5,
             color: "var(--text-muted)",
           }}
         >
-          <span>© 2026 {profile.name} · Founder & AI Engineer</span>
-          <span>Next.js 16 · React 19 · Local BM25 · ⌘K menu · T theme</span>
+          <span>© 2026 Utkarsh Srivastava (@dhecode) · Founder & AI Engineer</span>
+          <span>Press ⌘K for quick navigation</span>
         </div>
       </footer>
 
-      {/* ── ⌘K COMMAND PALETTE MODAL ── */}
+      {/* ── PROJECT ARCHITECTURE MODAL ── */}
+      {selectedProject && (
+        <div
+          onClick={() => setSelectedProject(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            background: "rgba(0,0,0,0.7)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bento"
+            style={{
+              width: "min(620px, 94vw)",
+              padding: 28,
+              background: "var(--bg-card-solid)",
+              boxShadow: "var(--shadow)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <span className="chip">{selectedProject.category}</span>
+              <button
+                onClick={() => setSelectedProject(null)}
+                className="btn-secondary"
+                style={{ padding: "4px 10px", fontSize: 12 }}
+              >
+                ✕
+              </button>
+            </div>
+            <h3 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>{selectedProject.title}</h3>
+            <p style={{ fontSize: 14.5, color: "var(--text-dim)", lineHeight: 1.65, marginBottom: 16 }}>
+              {selectedProject.summary}
+            </p>
+            <div className="font-mono" style={{ fontSize: 12, color: "var(--emerald)", marginBottom: 14 }}>
+              Ownership: {selectedProject.ownership}
+            </div>
+            <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              {selectedProject.underTheHood.map((b, i) => (
+                <li key={i} style={{ display: "flex", gap: 8, fontSize: 13.5, color: "var(--text-dim)" }}>
+                  <span style={{ color: "var(--emerald)" }}>▹</span>
+                  {b}
+                </li>
+              ))}
+            </ul>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {selectedProject.stack.map((s) => (
+                  <span key={s} className="chip">
+                    {s}
+                  </span>
+                ))}
+              </div>
+              <a
+                href={selectedProject.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+                style={{ padding: "9px 16px", fontSize: 13 }}
+              >
+                View on GitHub ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── ⌘K COMMAND PALETTE ── */}
       {cmdOpen && (
         <div
           onClick={() => setCmdOpen(false)}
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 200,
+            zIndex: 120,
             background: "rgba(0,0,0,0.65)",
             backdropFilter: "blur(8px)",
             display: "flex",
@@ -1618,41 +1092,35 @@ export default function Home() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="card"
-            style={{
-              width: "min(520px, 92vw)",
-              padding: 16,
-              boxShadow: "var(--shadow)",
-            }}
+            className="bento"
+            style={{ width: "min(500px, 92vw)", padding: 16, background: "var(--bg-card-solid)" }}
           >
             <input
               autoFocus
-              value={cmdQuery}
-              onChange={(e) => setCmdQuery(e.target.value)}
-              placeholder="Jump to section or run command..."
-              className="font-mono"
+              value={cmdSearch}
+              onChange={(e) => setCmdSearch(e.target.value)}
+              placeholder="Type a command or section..."
               style={{
                 width: "100%",
                 padding: "10px 12px",
-                borderRadius: 8,
+                borderRadius: 10,
                 background: "var(--bg-elev)",
                 border: "1px solid var(--border)",
                 color: "var(--text)",
-                fontSize: 13,
+                fontSize: 13.5,
                 outline: "none",
                 marginBottom: 10,
               }}
             />
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 320, overflowY: "auto" }}>
-              {cmdItems.map((item) => (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {commands.map((c) => (
                 <button
-                  key={item.label}
+                  key={c.label}
                   onClick={() => {
-                    item.action();
+                    c.run();
                     setCmdOpen(false);
-                    setCmdQuery("");
+                    setCmdSearch("");
                   }}
-                  className="font-mono"
                   style={{
                     textAlign: "left",
                     padding: "10px 12px",
@@ -1660,19 +1128,11 @@ export default function Home() {
                     background: "transparent",
                     border: "none",
                     color: "var(--text-dim)",
-                    fontSize: 12,
+                    fontSize: 13,
                     cursor: "pointer",
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "var(--pill-bg)";
-                    e.currentTarget.style.color = "var(--text)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = "var(--text-dim)";
-                  }}
                 >
-                  {item.label}
+                  {c.label}
                 </button>
               ))}
             </div>

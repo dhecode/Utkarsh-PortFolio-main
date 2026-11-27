@@ -4,13 +4,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Utkarsh Srivastava — Founder & AI Engineer",
   description:
-    "AI Engineer & Founder building intelligent multi-agent systems, production full-stack platforms, and native mobile products at scale.",
+    "Founder & AI Engineer building production LLM systems, full-stack platforms, and 30,000+ user mobile products.",
   keywords: [
     "Utkarsh Srivastava",
     "dhecode",
-    "AI Engineer",
     "Founder",
-    "Multi-Agent Systems",
+    "AI Engineer",
     "Full Stack Engineer",
     "Next.js",
     "Python",
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Utkarsh Srivastava — Founder & AI Engineer",
     description:
-      "AI Engineer & Founder building intelligent systems and scalable products.",
+      "Shipping AI products from zero to production scale.",
     type: "website",
   },
 };
@@ -40,7 +39,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
