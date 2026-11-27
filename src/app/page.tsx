@@ -129,8 +129,8 @@ function AgentGraphCanvas() {
       ctx.clearRect(0, 0, w, h);
 
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const lineColor = isLight ? "rgba(18,18,23,0.12)" : "rgba(243,241,237,0.1)";
-      const nodeColor = isLight ? "rgba(18,18,23,0.55)" : "rgba(243,241,237,0.55)";
+      const lineColor = isLight ? "rgba(18,18,23,0.22)" : "rgba(243,241,237,0.22)";
+      const nodeColor = isLight ? "rgba(18,18,23,0.75)" : "rgba(243,241,237,0.82)";
       const nodes = nodesRef.current;
 
       for (const n of nodes) {

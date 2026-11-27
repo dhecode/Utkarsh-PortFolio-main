@@ -40,7 +40,7 @@ export const profile = {
   availability: "Building AI products & open to high-impact roles",
   heroHeadlinePrefix: "I build AI products",
   heroHeadlineMid: "that ship fast",
-  heroHeadlineEnd: "and scale.",
+  heroHeadlineEnd: "scale.",
   heroSub:
     "Founder-minded AI & Full-Stack Engineer. I take ideas from zero to production — multi-agent LLM pipelines, real-time financial apps, and 30,000+ user mobile platforms.",
   // Primary photo from Utkarsh's existing portfolio, with GitHub avatar fallback in UI
