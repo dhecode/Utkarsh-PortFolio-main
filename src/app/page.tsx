@@ -583,7 +583,7 @@ export default function Home() {
         {/* Mobile Responsive Drawer */}
         {mobileMenuOpen && (
           <div
-            className="container bento nav-mobile-only"
+            className="container bento nav-mobile-only nav-mobile-drawer"
             style={{
               marginTop: 8,
               padding: 16,
@@ -591,6 +591,7 @@ export default function Home() {
               alignItems: "stretch",
               gap: 10,
               background: "var(--bg-card-solid)",
+              width: "100%",
             }}
           >
             {[
@@ -633,7 +634,7 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-primary"
-                style={{ flex: 1, justifyContent: "center", fontSize: 13 }}
+                style={{ flex: 1, justifyContent: "center", fontSize: 13, whiteSpace: "nowrap" }}
               >
                 Résumé ↗
               </a>

@@ -121,7 +121,7 @@ body {
   animation-play-state: paused;
 }
 
-/* Responsive Navbar Controls */
+/* Responsive Navbar Controls (placed after button classes so display rules win) */
 .nav-desktop {
   display: flex;
   align-items: center;
@@ -129,7 +129,7 @@ body {
 }
 
 .nav-mobile-only {
-  display: none;
+  display: none !important;
 }
 
 @media (max-width: 860px) {
@@ -138,6 +138,10 @@ body {
   }
   .nav-mobile-only {
     display: inline-flex !important;
+  }
+  .nav-mobile-drawer {
+    display: flex !important;
+    width: 100%;
   }
 }
 
