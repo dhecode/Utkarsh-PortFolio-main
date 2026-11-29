@@ -905,7 +905,7 @@ export default function Home() {
             {/* ── BENTO IMPACT STRIP ── */}
             <div className="bento-4" style={{ marginTop: 36 }}>
               {[
-                { num: "30,000+", label: "Production Mobile Users", sub: "iOS & Flutter @ Codezyng" },
+                { num: "30,000+", label: "Production Mobile Users", sub: "iOS & Flutter Mobile Apps" },
                 { num: "−62%", label: "API Response Time", sub: "Node.js + MongoDB @ Mosaic" },
                 { num: "200+", label: "Real-Time Stock Streams", sub: "+35% engagement fintech app" },
                 { num: "28", label: "Public GitHub Repos", sub: "AI, Full-Stack & Native iOS" },
