@@ -33,7 +33,7 @@ export const profile = {
   name: "Utkarsh Srivastava",
   shortName: "Utkarsh",
   handle: "dhecode",
-  roleLine: "FOUNDER & AI ENGINEER — PRODUCTION FULL-STACK & MOBILE",
+  roleLine: "FOUNDER @ VEYNOX & AI ENGINEER — PRODUCTION FULL-STACK & MOBILE",
   prevLine: "PREV. MOSAIC MARKETING · CODEZYNG · ATRV-ED",
   locationLabel: "INDIA · IST",
   coords: "12.97°N 77.59°E",
@@ -232,13 +232,29 @@ export const moreBuilds = [
 
 export const experienceSpans: ExperienceSpan[] = [
   {
+    id: "veynox",
+    org: "Veynox",
+    role: "Founder & AI Engineer",
+    period: "2025 – Present",
+    duration: "active",
+    location: "India · Remote",
+    status: "active",
+    color: "#3b82f6",
+    highlights: [
+      "Architecting AI-native automation, intelligent sales engines, and multi-agent LLM workflows for clients and high-growth products.",
+      "Designing and shipping end-to-end full-stack platforms with Next.js, TypeScript, Python, Node.js, and PostgreSQL.",
+      "Leading product strategy, rapid prototyping, and production reliability from zero to scale.",
+    ],
+    stack: ["Next.js", "Python", "TypeScript", "AI Agents", "LLMs", "Node.js", "PostgreSQL", "Docker"],
+  },
+  {
     id: "mosaic",
     org: "Mosaic Marketing",
     role: "Software Engineer / Data Analyst",
-    period: "May 2024 – Present",
-    duration: "active",
+    period: "May 2024 – 2025",
+    duration: "1y",
     location: "Remote · US",
-    status: "active",
+    status: "completed",
     color: "#ff5c39",
     highlights: [
       "Developed full-stack client dashboards using Next.js, React, and Node.js — improving frontend responsiveness by 45% and user engagement by 30%.",
@@ -402,9 +418,14 @@ export interface KnowledgePassage {
 
 export const agentPassages: KnowledgePassage[] = [
   {
+    id: "p0",
+    source: "exp:veynox",
+    text: "Currently, Utkarsh is Founder & AI Engineer at Veynox (2025–Present), where he architects AI-native automation, intelligent sales engines, multi-agent LLM workflows, and full-stack Next.js/Python/Node.js systems.",
+  },
+  {
     id: "p1",
     source: "exp:mosaic",
-    text: "At Mosaic Marketing (May 2024–Present), Utkarsh built Next.js, React, and Node.js client dashboards improving frontend responsiveness by 45% and engagement by 30%. He optimized Node.js and MongoDB REST APIs, cutting response times by 62% and doubling concurrent user capacity, and automated Power BI + SQL ETL pipelines (+30% reporting accuracy).",
+    text: "Previously at Mosaic Marketing (May 2024–2025), Utkarsh built Next.js, React, and Node.js client dashboards improving frontend responsiveness by 45% and engagement by 30%. He optimized Node.js and MongoDB REST APIs, cutting response times by 62% and doubling concurrent user capacity, and automated Power BI + SQL ETL pipelines (+30% reporting accuracy).",
   },
   {
     id: "p2",

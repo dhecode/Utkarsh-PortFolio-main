@@ -755,10 +755,10 @@ export default function Home() {
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700 }}>{profile.name}</div>
                     <div className="font-mono" style={{ fontSize: 11.5, color: "var(--emerald)", marginTop: 2 }}>
-                      AI Engineer · Full-Stack · iOS
+                      Founder @ Veynox · AI Engineer
                     </div>
                     <div className="font-mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
-                      Mosaic Marketing · prev. Codezyng
+                      prev. Mosaic Marketing · Codezyng
                     </div>
                   </div>
                 </div>
@@ -803,6 +803,11 @@ export default function Home() {
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {[
                       {
+                        title: "Veynox · AI & Automation",
+                        desc: "Founder & AI Engineer building intelligent sales & agent systems",
+                        badge: "Current",
+                      },
+                      {
                         title: "AI Bot Store",
                         desc: "Marketplace for discovering & deploying autonomous AI agents",
                         badge: "AI Agents",
@@ -811,11 +816,6 @@ export default function Home() {
                         title: "Telegram Job Lead Bot",
                         desc: "24/7 automated hiring signal & contract lead pipeline",
                         badge: "Automation",
-                      },
-                      {
-                        title: "Production Full-Stack & ETL",
-                        desc: "Client analytics & high-throughput APIs at Mosaic Marketing",
-                        badge: "Current Role",
                       },
                     ].map((v) => (
                       <div
