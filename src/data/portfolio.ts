@@ -33,7 +33,7 @@ export const profile = {
   name: "Utkarsh Srivastava",
   shortName: "Utkarsh",
   handle: "dhecode",
-  roleLine: "FOUNDER @ VEYNOX & AI ENGINEER — PRODUCTION FULL-STACK & MOBILE",
+  roleLine: "AI ENGINEER @ VEYNOX — PRODUCTION FULL-STACK & MOBILE",
   prevLine: "PREV. MOSAIC MARKETING · CODEZYNG · ATRV-ED",
   locationLabel: "INDIA · IST",
   coords: "12.97°N 77.59°E",
@@ -42,7 +42,7 @@ export const profile = {
   heroHeadlineMid: "that ship fast",
   heroHeadlineEnd: "scale.",
   heroSub:
-    "Founder-minded AI & Full-Stack Engineer. I take ideas from zero to production — multi-agent LLM pipelines, real-time financial apps, and 30,000+ user mobile platforms.",
+    "AI & Full-Stack Software Engineer. I take ideas from zero to production — multi-agent LLM pipelines, real-time financial apps, and 30,000+ user mobile platforms.",
   // Local copy of Utkarsh's LinkedIn/profile headshot from Downloads
   photo: "/profile_image.jpg",
   fallbackPhoto: "https://avatars.githubusercontent.com/u/86353517?v=4",
@@ -81,7 +81,7 @@ export const caseStudies: CaseStudy[] = [
     secondaryMetric: "Modular agent registry + prompt templates",
     stack: ["JavaScript", "AI Agents", "Automation", "Full-Stack", "HTML/CSS"],
     github: "https://github.com/dhecode/ai-bot-store",
-    ownership: "Solo founder & architect — product design, agent catalog, and deployment UX",
+    ownership: "Solo engineer & architect — product design, agent catalog, and deployment UX",
     underTheHood: [
       "Unified schema for describing bot capabilities, input parameters, and runtime triggers",
       "Interactive sandbox preview so users can test automation flows before deploying",
@@ -234,7 +234,7 @@ export const experienceSpans: ExperienceSpan[] = [
   {
     id: "veynox",
     org: "Veynox",
-    role: "Founder & AI Engineer",
+    role: "AI Engineer",
     period: "2025 – Present",
     duration: "active",
     location: "India · Remote",
@@ -420,7 +420,7 @@ export const agentPassages: KnowledgePassage[] = [
   {
     id: "p0",
     source: "exp:veynox",
-    text: "Currently, Utkarsh is Founder & AI Engineer at Veynox (2025–Present), where he architects AI-native automation, intelligent sales engines, multi-agent LLM workflows, and full-stack Next.js/Python/Node.js systems.",
+    text: "Currently, Utkarsh is an AI Engineer at Veynox (2025–Present), where he architects AI-native automation, intelligent sales engines, multi-agent LLM workflows, and full-stack Next.js/Python/Node.js systems.",
   },
   {
     id: "p1",
@@ -454,8 +454,8 @@ export const agentPassages: KnowledgePassage[] = [
   },
   {
     id: "p7",
-    source: "founder:mindset",
-    text: "As a Founder & AI Engineer, Utkarsh focuses on shipping end-to-end products fast — combining AI agent automation, resilient backend APIs, and polished web/mobile UX rather than leaving prototypes in notebooks.",
+    source: "eng:mindset",
+    text: "As an AI & Full-Stack Engineer, Utkarsh focuses on shipping end-to-end products fast — combining AI agent automation, resilient backend APIs, and polished web/mobile UX rather than leaving prototypes in notebooks.",
   },
   {
     id: "p8",

@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Utkarsh Srivastava — Founder & AI Engineer",
+  title: "Utkarsh Srivastava — AI & Full-Stack Engineer",
   description:
-    "Founder & AI Engineer building production LLM systems, full-stack platforms, and 30,000+ user mobile products.",
+    "AI & Full-Stack Engineer building production LLM systems, scalable web platforms, and 30,000+ user mobile products.",
   keywords: [
     "Utkarsh Srivastava",
     "dhecode",
-    "Founder",
     "AI Engineer",
     "Full Stack Engineer",
     "Next.js",
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Utkarsh Srivastava", url: "https://github.com/dhecode" }],
   openGraph: {
-    title: "Utkarsh Srivastava — Founder & AI Engineer",
+    title: "Utkarsh Srivastava — AI & Full-Stack Engineer",
     description:
       "Shipping AI products from zero to production scale.",
     type: "website",

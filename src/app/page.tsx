@@ -676,7 +676,7 @@ export default function Home() {
                   />
                   <span className="live-dot" />
                   <span className="font-mono" style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
-                    Founder & AI Engineer · Available for Hire & Clients
+                    AI & Full-Stack Engineer · Available for Hire & Clients
                   </span>
                 </div>
 
@@ -701,7 +701,7 @@ export default function Home() {
                     marginBottom: 28,
                   }}
                 >
-                  I’m <strong>Utkarsh Srivastava</strong> — an AI Engineer and Founder-minded builder. From autonomous LLM agents and high-throughput APIs to 30,000+ user mobile apps, I help teams and clients ship production products fast.
+                  I’m <strong>Utkarsh Srivastava</strong> — an AI & Full-Stack Software Engineer. From autonomous LLM agents and high-throughput APIs to 30,000+ user mobile apps, I help teams and clients ship production products fast.
                 </p>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -755,7 +755,7 @@ export default function Home() {
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700 }}>{profile.name}</div>
                     <div className="font-mono" style={{ fontSize: 11.5, color: "var(--emerald)", marginTop: 2 }}>
-                      Founder @ Veynox · AI Engineer
+                      AI Engineer @ Veynox · Full-Stack & iOS
                     </div>
                     <div className="font-mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
                       prev. Mosaic Marketing · Codezyng
@@ -804,7 +804,7 @@ export default function Home() {
                     {[
                       {
                         title: "Veynox · AI & Automation",
-                        desc: "Founder & AI Engineer building intelligent sales & agent systems",
+                        desc: "AI Engineer building intelligent sales & agent systems",
                         badge: "Current",
                       },
                       {
@@ -1435,7 +1435,7 @@ export default function Home() {
             color: "var(--text-muted)",
           }}
         >
-          <span>© 2026 Utkarsh Srivastava (@dhecode) · Founder & AI Engineer</span>
+          <span>© 2026 Utkarsh Srivastava (@dhecode) · AI & Full-Stack Engineer</span>
           <span>Press ⌘K for quick navigation</span>
         </div>
       </footer>
