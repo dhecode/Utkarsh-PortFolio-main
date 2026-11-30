@@ -50,8 +50,7 @@ export const profile = {
   github: "https://github.com/dhecode",
   linkedin: "https://www.linkedin.com/in/utkarsh-srivastava-75bb32215/",
   instagram: "https://www.instagram.com/utka.rshhhhhh/",
-  resume:
-    "https://drive.google.com/file/d/1goXD2ue4JXMd6gsxeTcNtrr9I1rVbN8e/view?usp=drive_link",
+  resume: "/Utkarsh_Srivastava_Resume.pdf",
 };
 
 export const tickerResults = [
