@@ -410,6 +410,8 @@ export default function Home() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdSearch, setCmdSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactMsg, setContactMsg] = useState("");
 
@@ -425,10 +427,20 @@ export default function Home() {
       } else if (e.key === "Escape") {
         setCmdOpen(false);
         setSelectedProject(null);
+        setProfileOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onMouseDown);
+    };
   }, []);
 
   const filteredProjects = useMemo(() => {
@@ -466,6 +478,7 @@ export default function Home() {
     { label: "Jump to Tech Stack", run: () => document.getElementById("stack")?.scrollIntoView() },
     { label: "Jump to Contact", run: () => document.getElementById("contact")?.scrollIntoView() },
     { label: "Toggle Light / Dark Mode", run: () => setTheme((t) => (t === "dark" ? "light" : "dark")) },
+    { label: `Email Utkarsh (${profile.email}) ↗`, run: () => { window.location.href = `mailto:${profile.email}`; } },
     { label: "Open GitHub (@dhecode) ↗", run: () => window.open(profile.github, "_blank") },
     { label: "Open LinkedIn ↗", run: () => window.open(profile.linkedin, "_blank") },
     { label: "View Résumé PDF ↗", run: () => window.open(profile.resume, "_blank") },
@@ -492,39 +505,145 @@ export default function Home() {
             padding: "0 18px",
           }}
         >
-          <a
-            href="#top"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              textDecoration: "none",
-              color: "var(--text)",
-              fontWeight: 700,
-              fontSize: 15,
-            }}
-          >
-            <span
+          <div ref={profileMenuRef} style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((o) => !o)}
+              aria-expanded={profileOpen}
+              aria-label="Open profile and contact details"
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: "linear-gradient(135deg, var(--emerald), var(--cobalt))",
-                color: "#fff",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                fontSize: 14,
-                fontWeight: 800,
+                gap: 10,
+                background: "transparent",
+                border: "none",
+                padding: "4px 6px",
+                borderRadius: 10,
+                color: "var(--text)",
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: "pointer",
               }}
             >
-              U
-            </span>
-            <span>Utkarsh</span>
-            <span className="chip hide-sm" style={{ padding: "2px 8px", fontSize: 10, color: "var(--cobalt)", borderColor: "rgba(56,189,248,0.3)" }}>
-              @dhecode
-            </span>
-          </a>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 8,
+                  background: "linear-gradient(135deg, var(--emerald), var(--cobalt))",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 14,
+                  fontWeight: 800,
+                }}
+              >
+                U
+              </span>
+              <span>Utkarsh</span>
+              <span className="chip hide-sm" style={{ padding: "2px 8px", fontSize: 10, color: "var(--cobalt)", borderColor: "rgba(56,189,248,0.3)" }}>
+                @dhecode {profileOpen ? "▴" : "▾"}
+              </span>
+            </button>
+
+            {profileOpen && (
+              <div
+                className="bento"
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 12px)",
+                  left: 0,
+                  width: "min(340px, calc(100vw - 32px))",
+                  padding: 16,
+                  background: "var(--bg-card-solid)",
+                  boxShadow: "var(--shadow)",
+                  zIndex: 80,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                  <img
+                    src={imgSrc}
+                    onError={() => setImgSrc(profile.fallbackPhoto)}
+                    alt={profile.name}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 12,
+                      objectFit: "cover",
+                      border: "1px solid var(--border-strong)",
+                    }}
+                  />
+                  <div>
+                    <div style={{ fontSize: 14.5, fontWeight: 700 }}>{profile.name}</div>
+                    <div className="font-mono" style={{ fontSize: 11, color: "var(--cobalt)" }}>
+                      @{profile.handle} · AI &amp; Full-Stack Engineer
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: 12,
+                    background: "var(--bg-elev)",
+                    border: "1px solid var(--border)",
+                    marginBottom: 12,
+                  }}
+                >
+                  <div className="font-mono" style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 4 }}>
+                    DIRECT EMAIL
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="font-mono"
+                      style={{
+                        fontSize: 12,
+                        color: "var(--emerald)",
+                        textDecoration: "none",
+                        fontWeight: 600,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {profile.email}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(profile.email);
+                        setCopiedEmail(true);
+                        setTimeout(() => setCopiedEmail(false), 1800);
+                      }}
+                      className="btn-secondary font-mono"
+                      style={{ padding: "4px 8px", fontSize: 10.5, flexShrink: 0 }}
+                    >
+                      {copiedEmail ? "Copied!" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <a
+                    href={`mailto:${profile.email}`}
+                    className="btn-primary"
+                    style={{ flex: 1, justifyContent: "center", padding: "7px 10px", fontSize: 12 }}
+                  >
+                    Email Me ↗
+                  </a>
+                  <a
+                    href="#top"
+                    onClick={() => setProfileOpen(false)}
+                    className="btn-secondary"
+                    style={{ padding: "7px 10px", fontSize: 12 }}
+                  >
+                    Top ↑
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
 
           <nav className="nav-desktop" style={{ fontSize: 13.5, fontWeight: 500 }}>
             {[
@@ -639,6 +758,13 @@ export default function Home() {
                 Résumé ↗
               </a>
             </div>
+            <a
+              href={`mailto:${profile.email}`}
+              className="btn-secondary font-mono"
+              style={{ justifyContent: "center", fontSize: 12, color: "var(--emerald)" }}
+            >
+              ✉ {profile.email}
+            </a>
           </div>
         )}
       </header>
@@ -1429,14 +1555,23 @@ export default function Home() {
           style={{
             display: "flex",
             justifyContent: "space-between",
+            alignItems: "center",
             flexWrap: "wrap",
             gap: 12,
             fontSize: 11.5,
             color: "var(--text-muted)",
           }}
         >
-          <span>© 2026 Utkarsh Srivastava (@dhecode) · AI & Full-Stack Engineer</span>
-          <span>Press ⌘K for quick navigation</span>
+          <span>© 2026 Utkarsh Srivastava (@dhecode) · AI &amp; Full-Stack Engineer</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <a
+              href={`mailto:${profile.email}`}
+              style={{ color: "var(--emerald)", textDecoration: "none", fontWeight: 600 }}
+            >
+              {profile.email}
+            </a>
+            <span>Press ⌘K for quick navigation</span>
+          </div>
         </div>
       </footer>
 

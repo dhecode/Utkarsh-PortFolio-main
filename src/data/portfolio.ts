@@ -46,7 +46,7 @@ export const profile = {
   // Local copy of Utkarsh's LinkedIn/profile headshot from Downloads
   photo: "/profile_image.jpg",
   fallbackPhoto: "https://avatars.githubusercontent.com/u/86353517?v=4",
-  email: "utkarsh.dhecode@gmail.com",
+  email: "utkarshprince5816@gmail.com",
   github: "https://github.com/dhecode",
   linkedin: "https://www.linkedin.com/in/utkarsh-srivastava-75bb32215/",
   instagram: "https://www.instagram.com/utka.rshhhhhh/",
