@@ -2,6 +2,7 @@ export interface CaseStudy {
   id: string;
   index: string;
   category: string;
+  filterGroup: "AI & Agents" | "Full-Stack" | "Mobile";
   title: string;
   summary: string;
   metricValue: string;
@@ -61,7 +62,7 @@ export const tickerResults = [
   { label: "Crash rate improvement", value: "−20%" },
   { label: "User retention lift", value: "+25%" },
   { label: "Reporting accuracy gain", value: "+30%" },
-  { label: "Public GitHub repositories", value: "28" },
+  { label: "Public GitHub repositories", value: "30" },
 ];
 
 export const thesis =
@@ -69,112 +70,119 @@ export const thesis =
 
 export const caseStudies: CaseStudy[] = [
   {
-    id: "ai-bot-store",
+    id: "agentforge-hitl",
     index: "01 / 06",
+    category: "AI Agents · Control Plane",
+    filterGroup: "AI & Agents",
+    title: "AgentForge HITL",
+    summary:
+      "Full-Stack Human-in-the-Loop (HITL) AI Agent Control Plane with FastAPI, React, real-time SSE streaming, SQLite trace persistence, and automated evals.",
+    metricValue: "HITL",
+    metricLabel: "approval gates, SSE traces & automated evals",
+    secondaryMetric: "Deterministic step replay + audit trail",
+    stack: ["Python", "FastAPI", "React", "SSE", "SQLite", "AI Evals"],
+    github: "https://github.com/dhecode/agentforge-hitl",
+    ownership: "Solo engineer & architect — agent state machine, HITL approval UX, and eval suite",
+    underTheHood: [
+      "Pauses high-risk tool executions for human approval or parameter edits before resuming",
+      "Streams token-by-token reasoning and tool calls over Server-Sent Events (SSE)",
+      "Persists full execution traces in SQLite with automated regression evaluations",
+    ],
+    caveat: "Designed for safe production agent workflows where autonomous actions need human sign-off.",
+  },
+  {
+    id: "ai-ops-control-plane",
+    index: "02 / 06",
+    category: "LLM Ops · Guardrails",
+    filterGroup: "AI & Agents",
+    title: "AI Ops Control Plane",
+    summary:
+      "Full-stack AI Ops Control Plane for LLM cost and latency observability, smart model routing, and prompt-injection / PII guardrails.",
+    metricValue: "Guardrails",
+    metricLabel: "PII/injection defense & smart model routing",
+    secondaryMetric: "FastAPI gateway + Next.js telemetry UI",
+    stack: ["Python", "FastAPI", "Next.js", "TypeScript", "LLM Routing", "Guardrails"],
+    github: "https://github.com/dhecode/ai-ops-control-plane",
+    ownership: "End-to-end architecture — gateway proxy, guardrail policies, and Next.js dashboard",
+    underTheHood: [
+      "Routes prompts dynamically across models based on task complexity, latency, and token budget",
+      "Scans inbound/outbound payloads for prompt injection patterns and PII leakage before inference",
+      "Tracks per-route spend, p95 latency, and token throughput in a real-time Next.js console",
+    ],
+    caveat: "Built as a unified control plane for teams running multi-provider LLM workloads in production.",
+  },
+  {
+    id: "agentic-rag-eval",
+    index: "03 / 06",
+    category: "AI Systems · Hybrid RAG",
+    filterGroup: "AI & Agents",
+    title: "Agentic Hybrid RAG & Eval",
+    summary:
+      "Production multi-route hybrid RAG engine combining BM25 + dense vector RRF fusion, Redis caching, SSE streaming, and automated LLM evaluations.",
+    metricValue: "BM25+RRF",
+    metricLabel: "hybrid retrieval, Redis cache & RAG evals",
+    secondaryMetric: "Multi-route query planner + citation grounding",
+    stack: ["Python", "FastAPI", "Redis", "Hybrid RAG", "SSE", "LLM Evals"],
+    github: "https://github.com/dhecode/agentic-rag-eval",
+    ownership: "Solo AI systems engineer — retrieval pipeline, RRF ranking, and eval harness",
+    underTheHood: [
+      "Combines lexical BM25 and semantic vector search via Reciprocal Rank Fusion (RRF)",
+      "Uses Redis caching and query routing to skip redundant retrieval and cut response latency",
+      "Measures groundedness, context recall, and faithfulness via automated CI eval runs",
+    ],
+    caveat: "Engineered to eliminate naive RAG hallucinations with verifiable source citations.",
+  },
+  {
+    id: "go-distributed-taskqueue",
+    index: "04 / 06",
+    category: "Distributed Systems · Go",
+    filterGroup: "Full-Stack",
+    title: "Go Distributed Task Queue",
+    summary:
+      "High-throughput Go distributed task queue and per-tenant token-bucket rate limiter with idempotency keys, exponential backoff, DLQ, and Prometheus metrics.",
+    metricValue: "Go + DLQ",
+    metricLabel: "token-bucket rate limiter & Prometheus metrics",
+    secondaryMetric: "Idempotent retries + dead-letter recovery",
+    stack: ["Go", "Distributed Systems", "Rate Limiter", "Prometheus", "Concurrency"],
+    github: "https://github.com/dhecode/go-distributed-taskqueue",
+    ownership: "Systems engineer — worker pool scheduler, rate-limiter middleware, and observability",
+    underTheHood: [
+      "Enforces per-tenant fairness using concurrent token-bucket rate limiting",
+      "Guarantees exactly-once side effects via idempotency keys and exponential backoff retries",
+      "Routes exhausted jobs to a Dead-Letter Queue (DLQ) and exports Prometheus counters",
+    ],
+    caveat: "Built in idiomatic Go with goroutines and zero heavy external broker lock-in.",
+  },
+  {
+    id: "ai-bot-store",
+    index: "05 / 06",
     category: "AI Agents · Marketplace",
-    title: "AI Bot Store",
+    filterGroup: "Full-Stack",
+    title: "BotForge (AI Bot Store)",
     summary:
       "Centralized marketplace platform for discovering, testing, and deploying intelligent AI automation bots with live execution previews.",
-    metricValue: "1-click",
-    metricLabel: "bot discovery & deployment workflow",
+    metricValue: "Live App",
+    metricLabel: "botforge-alpha.vercel.app · 1-click previews",
     secondaryMetric: "Modular agent registry + prompt templates",
-    stack: ["JavaScript", "AI Agents", "Automation", "Full-Stack", "HTML/CSS"],
+    stack: ["JavaScript", "AI Agents", "Automation", "Vercel", "Full-Stack"],
     github: "https://github.com/dhecode/ai-bot-store",
+    live: "https://botforge-alpha.vercel.app",
     ownership: "Solo engineer & architect — product design, agent catalog, and deployment UX",
     underTheHood: [
       "Unified schema for describing bot capabilities, input parameters, and runtime triggers",
       "Interactive sandbox preview so users can test automation flows before deploying",
-      "Built for rapid iteration across diverse LLM and scraper-based bots",
+      "Deployed live on Vercel for instant discovery across diverse LLM and scraper bots",
     ],
     caveat: "Designed as an extensible hub for personal and client automation agents rather than a closed SaaS.",
-  },
-  {
-    id: "telegram-job-lead-bot",
-    index: "02 / 06",
-    category: "Automation · Real-Time Signals",
-    title: "Telegram Job Lead Bot",
-    summary:
-      "Automated Telegram bot delivering real-time developer job leads, contract alerts, and high-signal hiring notifications.",
-    metricValue: "24/7",
-    metricLabel: "automated hiring signal ingestion",
-    secondaryMetric: "Zero-noise keyword & role filtering",
-    stack: ["Node.js", "Telegram API", "REST APIs", "Automation"],
-    github: "https://github.com/dhecode/telegram-job-lead-bot",
-    ownership: "End-to-end engineering — ingestion pipeline, deduping, and bot delivery",
-    underTheHood: [
-      "Polls and normalizes remote engineering and contract listings into structured alerts",
-      "Deduplicates repeat postings and formats actionable apply links directly in Telegram",
-      "Lightweight Node.js worker architecture built for continuous low-cost hosting",
-    ],
-    caveat: "Built to solve my own outbound lead-gen workflow before opening it up on GitHub.",
-  },
-  {
-    id: "stock-market-predictor",
-    index: "03 / 06",
-    category: "ML · Quantitative Modeling",
-    title: "Stock Market Predictor",
-    summary:
-      "Python machine learning pipeline modeling historical equity time series and volatility indicators to forecast price direction.",
-    metricValue: "Python",
-    metricLabel: "time-series feature & regression pipeline",
-    secondaryMetric: "Pairs with 200+ ticker live app experience",
-    stack: ["Python", "Scikit-learn", "Pandas", "Time Series"],
-    github: "https://github.com/dhecode/stock-market-predictor",
-    ownership: "Solo ML implementation — data prep, feature engineering, and evaluation",
-    underTheHood: [
-      "Extracts rolling window technical and volatility features from historical OHLCV data",
-      "Trains and evaluates regression classifiers on out-of-sample market windows",
-      "Complements production fintech work streaming 200+ live stock prices at Codezyng",
-    ],
-    caveat: "Historical backtests never guarantee future alpha — built as an exploratory ML engine, not financial advice.",
-  },
-  {
-    id: "node-postgres-docker",
-    index: "04 / 06",
-    category: "Backend · Infrastructure",
-    title: "Node + PostgreSQL + Docker",
-    summary:
-      "Production-grade backend REST API architecture featuring PostgreSQL persistence, containerized deployment, and health checks.",
-    metricValue: "2×",
-    metricLabel: "concurrent user readiness pattern",
-    secondaryMetric: "Containerized with deterministic health probes",
-    stack: ["Node.js", "Express", "PostgreSQL", "Docker", "REST"],
-    github: "https://github.com/dhecode/node_postgressql_docker_demo",
-    ownership: "Backend blueprint — schema design, pooling, and Docker Compose orchestration",
-    underTheHood: [
-      "Multi-container Docker setup isolating the Node/Express API and PostgreSQL instance",
-      "Built-in health-check endpoints and connection pooling for zero-downtime restarts",
-      "Clean controller/service separation for rapid microservice bootstrapping",
-    ],
-    caveat: "Reference architecture distilled from production APIs that cut latency by 62%.",
-  },
-  {
-    id: "amazon-rjs",
-    index: "05 / 06",
-    category: "Full-Stack · E-Commerce",
-    title: "Amazon Full-Stack Clone",
-    summary:
-      "Production-style e-commerce web application with real-time Redux cart state, Firebase auth, cloud functions, and Stripe checkout.",
-    metricValue: "E2E",
-    metricLabel: "auth, cart state & Stripe payment flow",
-    secondaryMetric: "Serverless Firebase Functions + hosting",
-    stack: ["React", "Redux", "Firebase", "Stripe JS", "Node.js"],
-    github: "https://github.com/dhecode/Amazon-rjs",
-    ownership: "Full-stack build — storefront UI, Redux store, and serverless payment intents",
-    underTheHood: [
-      "Real-time basket state and order history persisted per authenticated user in Firestore",
-      "Stripe PaymentIntent creation handled securely via Firebase Cloud Functions",
-      "Responsive product grid and checkout flow modeled for production UX",
-    ],
-    caveat: "Runs in Stripe test mode for safe portfolio demonstration.",
   },
   {
     id: "expense-tracker-ios",
     index: "06 / 06",
     category: "Native Mobile · iOS",
+    filterGroup: "Mobile",
     title: "Expense Tracker (iOS)",
     summary:
-      "Native iOS personal finance and expense analytics app engineered with Swift and UIKit for fast daily logging.",
+      "Native iOS personal finance and expense analytics app engineered with Swift and UIKit for fast daily tracking.",
     metricValue: "Native",
     metricLabel: "Swift + UIKit client architecture",
     secondaryMetric: "Built alongside 30K+ user iOS production apps",
@@ -184,7 +192,7 @@ export const caseStudies: CaseStudy[] = [
     underTheHood: [
       "Custom UIKit components for instant expense entry and category breakdown",
       "Local persistence and clean MVC/MVVM separation for 60fps scrolling",
-      "Part of a broader mobile portfolio including Football Scorecards & Milestone GPS",
+      "Part of a broader mobile portfolio including Football Scorecards & 30K+ user production apps",
     ],
     caveat: "Built natively in UIKit without heavy third-party UI dependencies.",
   },
@@ -192,40 +200,58 @@ export const caseStudies: CaseStudy[] = [
 
 export const moreBuilds = [
   {
-    tag: "Microservice",
-    name: "URL Shortener API",
-    desc: "High-efficiency Node.js URL shortening microservice with dynamic slug generation and click analytics.",
-    href: "https://github.com/dhecode/Url_shortner",
+    tag: "MCP · Automation",
+    name: "MCP PR Workflow Server",
+    desc: "FastMCP custom workflow server automating PR agents, GitHub Actions webhooks, and Slack notifications.",
+    href: "https://github.com/dhecode/mcp-pr-workflow-server",
   },
   {
-    tag: "iOS · Sports",
+    tag: "MCP · Hugging Face",
+    name: "MCP Sentiment Server",
+    desc: "Gradio MCP Sentiment Server & live browser AI demo built for Hugging Face Spaces.",
+    href: "https://github.com/dhecode/mcp-sentiment-server",
+  },
+  {
+    tag: "Automation · Node.js",
+    name: "Telegram Job Lead AI Bot",
+    desc: "Automated Node.js Telegram pipeline delivering real-time remote engineering job leads & contract alerts.",
+    href: "https://github.com/dhecode/telegram-job-lead-bot",
+  },
+  {
+    tag: "ML · Python",
+    name: "Stock Market Predictor",
+    desc: "Quantitative Python ML pipeline for equity time-series analysis and price trend forecasting.",
+    href: "https://github.com/dhecode/stock-market-predictor",
+  },
+  {
+    tag: "Backend · Docker",
+    name: "Node + PostgreSQL + Docker",
+    desc: "Containerized Express + PostgreSQL REST API blueprint with connection pooling and health checks.",
+    href: "https://github.com/dhecode/node_postgressql_docker_demo",
+  },
+  {
+    tag: "Full-Stack · Stripe",
+    name: "Amazon Full-Stack Clone",
+    desc: "E-commerce web app with Redux cart state, Firebase Auth, Cloud Functions, and Stripe checkout.",
+    href: "https://github.com/dhecode/Amazon-rjs",
+  },
+  {
+    tag: "iOS · Swift",
     name: "Football Scorecards",
     desc: "Interactive live football score tracker iOS application featuring fixtures, team stats, and UIKit.",
     href: "https://github.com/dhecode/Football-Scorecards",
   },
   {
-    tag: "Frontend · Parallax",
+    tag: "Microservice · Node.js",
+    name: "URL Shortener API",
+    desc: "High-efficiency Node.js URL shortening microservice with dynamic slug generation and click analytics.",
+    href: "https://github.com/dhecode/Url_shortner",
+  },
+  {
+    tag: "Frontend · Live",
     name: "HighKey Shoes",
     desc: "Responsive sneaker showcase using HTML, CSS, JavaScript, and jQuery parallax scroll choreography.",
     href: "https://magical-sundae-c7afc9.netlify.app/",
-  },
-  {
-    tag: "Hackathon · IoT",
-    name: "Sensor Management System",
-    desc: "Collects live device sensor telemetry into Firebase and renders real-time web dashboards.",
-    href: "https://github.com/dhecode/RedbusHackathonProject",
-  },
-  {
-    tag: "Algorithms · Java",
-    name: "DSA & Problem Solving",
-    desc: "Optimized data structures and algorithmic implementations in Java with time/space analysis.",
-    href: "https://github.com/dhecode/DSA",
-  },
-  {
-    tag: "iOS · GPS",
-    name: "Milestone Navigation App",
-    desc: "iOS app mapping user location, tracking route metrics during navigation, and logging trips.",
-    href: "https://github.com/dhecode",
   },
 ];
 
@@ -433,13 +459,13 @@ export const agentPassages: KnowledgePassage[] = [
   },
   {
     id: "p3",
-    source: "proj:ai-bot-store",
-    text: "AI Bot Store (github.com/dhecode/ai-bot-store) is Utkarsh's centralized marketplace platform for discovering, testing, and deploying intelligent AI automation bots with live preview workflows.",
+    source: "proj:ai-systems",
+    text: "Utkarsh's flagship AI systems include AgentForge HITL (FastAPI + React human-in-the-loop agent control plane with SSE & evals), AI Ops Control Plane (LLM cost/latency observability, smart model routing, and PII/prompt-injection guardrails), and Agentic Hybrid RAG (BM25 + vector RRF, Redis caching, SSE, and automated RAG evals).",
   },
   {
     id: "p4",
-    source: "proj:telegram-bot",
-    text: "Telegram Job Lead Bot (github.com/dhecode/telegram-job-lead-bot) is an automated Node.js Telegram bot that ingests, deduplicates, and delivers real-time developer job leads and contract alerts.",
+    source: "proj:go-mcp-bots",
+    text: "On the backend & tooling side, Utkarsh built Go Distributed Task Queue (per-tenant token-bucket rate limiter, idempotency keys, DLQ, and Prometheus metrics), FastMCP workflow & sentiment servers, BotForge (live at botforge-alpha.vercel.app), and Telegram Job Lead AI Bot.",
   },
   {
     id: "p5",
@@ -449,7 +475,7 @@ export const agentPassages: KnowledgePassage[] = [
   {
     id: "p6",
     source: "stack:core",
-    text: "Utkarsh's core languages are Python, TypeScript, JavaScript, Java, Swift, SQL, Dart, and Go. He builds across Next.js, React, Node.js, Express, Flask, SwiftUI/UIKit, Flutter, Docker, PostgreSQL, MongoDB, Firebase, and LLM/AI agent pipelines.",
+    text: "Utkarsh's core languages are Python, TypeScript, JavaScript, Go, Java, Swift, SQL, and Dart. He builds across FastAPI, Next.js, React, Node.js, Express, Flask, SwiftUI/UIKit, Flutter, Docker, Redis, PostgreSQL, MongoDB, MCP servers, and LLM/AI agent pipelines.",
   },
   {
     id: "p7",

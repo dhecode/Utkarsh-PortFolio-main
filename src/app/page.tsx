@@ -74,11 +74,15 @@ function StackIcon({ name }: { name: string }) {
   let glyph = "</>";
 
   if (key.includes("python")) { color = "#3b82f6"; glyph = "Py"; }
+  else if (key.includes("fastapi")) { color = "#10b981"; glyph = "FA"; }
+  else if (key === "go" || key.startsWith("go ")) { color = "#06b6d4"; glyph = "Go"; }
   else if (key.includes("typescript")) { color = "#38bdf8"; glyph = "TS"; }
   else if (key.includes("javascript")) { color = "#facc15"; glyph = "JS"; }
   else if (key.includes("next")) { color = "#f8fafc"; glyph = "N"; }
   else if (key.includes("react")) { color = "#38bdf8"; glyph = "⚛"; }
   else if (key.includes("node")) { color = "#22c55e"; glyph = "Nd"; }
+  else if (key.includes("redis")) { color = "#ef4444"; glyph = "Rd"; }
+  else if (key.includes("mcp")) { color = "#a78bfa"; glyph = "MCP"; }
   else if (key.includes("swift")) { color = "#fb923c"; glyph = "Sw"; }
   else if (key.includes("flutter") || key.includes("dart")) { color = "#38bdf8"; glyph = "Fl"; }
   else if (key.includes("docker")) { color = "#0ea5e9"; glyph = "Dk"; }
@@ -445,13 +449,7 @@ export default function Home() {
 
   const filteredProjects = useMemo(() => {
     if (projFilter === "All") return caseStudies;
-    if (projFilter === "AI & Agents")
-      return caseStudies.filter((c) =>
-        ["ai-bot-store", "telegram-job-lead-bot", "stock-market-predictor"].includes(c.id)
-      );
-    if (projFilter === "Full-Stack")
-      return caseStudies.filter((c) => ["node-postgres-docker", "amazon-rjs"].includes(c.id));
-    return caseStudies.filter((c) => c.id === "expense-tracker-ios");
+    return caseStudies.filter((c) => c.filterGroup === projFilter);
   }, [projFilter]);
 
   const activeExp = useMemo(
@@ -840,7 +838,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="btn-secondary"
                   >
-                    GitHub (28 Repos) ↗
+                    GitHub (30 Repos) ↗
                   </a>
                   <a
                     href={profile.linkedin}
@@ -934,14 +932,14 @@ export default function Home() {
                         badge: "Current",
                       },
                       {
-                        title: "AI Bot Store",
-                        desc: "Marketplace for discovering & deploying autonomous AI agents",
-                        badge: "AI Agents",
+                        title: "AgentForge HITL & AI Ops",
+                        desc: "FastAPI + Next.js agent control planes, evals & PII guardrails",
+                        badge: "AI Systems",
                       },
                       {
-                        title: "Telegram Job Lead Bot",
-                        desc: "24/7 automated hiring signal & contract lead pipeline",
-                        badge: "Automation",
+                        title: "BotForge · AI Bot Store",
+                        desc: "Live AI automation marketplace (botforge-alpha.vercel.app)",
+                        badge: "Live App",
                       },
                     ].map((v) => (
                       <div
@@ -1006,16 +1004,16 @@ export default function Home() {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     {[
                       "Python",
+                      "FastAPI",
+                      "Go",
                       "TypeScript",
                       "Next.js",
                       "React",
                       "Node.js",
                       "LLMs & Agents",
-                      "LangChain",
-                      "Swift / UIKit",
-                      "Flutter",
+                      "MCP",
+                      "Redis",
                       "PostgreSQL",
-                      "MongoDB",
                       "Docker",
                     ].map((s) => (
                       <span key={s} className="chip" style={{ padding: "6px 10px 6px 6px" }}>
@@ -1034,7 +1032,7 @@ export default function Home() {
                 { num: "30,000+", label: "Production Mobile Users", sub: "iOS & Flutter Mobile Apps" },
                 { num: "−62%", label: "API Response Time", sub: "Node.js + MongoDB @ Mosaic" },
                 { num: "200+", label: "Real-Time Stock Streams", sub: "+35% engagement fintech app" },
-                { num: "28", label: "Public GitHub Repos", sub: "AI, Full-Stack & Native iOS" },
+                { num: "30", label: "Public GitHub Repos", sub: "AI, Go, Full-Stack & Native iOS" },
               ].map((stat) => (
                 <div key={stat.label} className="bento" style={{ padding: "20px 22px", borderTop: "2px solid rgba(59,130,246,0.35)" }}>
                   <div
@@ -1154,13 +1152,33 @@ export default function Home() {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        gap: 8,
                         marginBottom: 14,
                       }}
                     >
                       <span className="chip">{proj.category}</span>
-                      <span className="font-mono" style={{ fontSize: 11, color: "var(--emerald)" }}>
-                        Inspect →
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        {proj.live && (
+                          <a
+                            href={proj.live}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="chip"
+                            style={{
+                              fontSize: 10.5,
+                              color: "var(--cobalt)",
+                              borderColor: "rgba(56,189,248,0.4)",
+                              textDecoration: "none",
+                            }}
+                          >
+                            Live ↗
+                          </a>
+                        )}
+                        <span className="font-mono" style={{ fontSize: 11, color: "var(--emerald)" }}>
+                          Inspect →
+                        </span>
+                      </div>
                     </div>
                     <h3 style={{ fontSize: 19, fontWeight: 700, marginBottom: 8 }}>{proj.title}</h3>
                     <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--text-dim)" }}>
@@ -1634,15 +1652,28 @@ export default function Home() {
                   </span>
                 ))}
               </div>
-              <a
-                href={selectedProject.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-                style={{ padding: "9px 16px", fontSize: 13 }}
-              >
-                View on GitHub ↗
-              </a>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {selectedProject.live && (
+                  <a
+                    href={selectedProject.live}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                    style={{ padding: "9px 14px", fontSize: 13 }}
+                  >
+                    Live Demo ↗
+                  </a>
+                )}
+                <a
+                  href={selectedProject.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                  style={{ padding: "9px 16px", fontSize: 13 }}
+                >
+                  View on GitHub ↗
+                </a>
+              </div>
             </div>
           </div>
         </div>
